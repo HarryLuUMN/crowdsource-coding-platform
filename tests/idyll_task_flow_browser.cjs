@@ -120,6 +120,16 @@ async function main() {
       await evaluate("document.querySelector('#taskArticle').scrollIntoView({block:'start'})");
       assert.equal(await evaluate("(() => {const guide=document.querySelector('.task-guide').getBoundingClientRect(),button=document.querySelector('#copyTaskArticle').getBoundingClientRect();return button.top >= guide.top && button.bottom <= guide.bottom;})()"), true, 'Copy article must be reachable and visible in the scrollable task panel');
       await screenshot(`article-${task}`);
+      if (task === 'idyll-story-v2') {
+        const starter = await evaluate('window.copiedTaskArticle');
+        assert.match(starter, /\[Scroller step:stage\]/);
+        assert.equal((starter.match(/\[Step index:/g) || []).length, 4);
+        await enterSource(starter);
+        await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
+        await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", 'Copied story starter must compile and render', 30000);
+        assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case').length"), 6);
+        assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case.passed').length"), 2, 'Starter must retain the scaffold and overview while requiring the remaining interactions');
+      }
       await enterSource(advanced[task]);
       await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
       await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", `${task} Run must create the article preview`, 30000);

@@ -26,4 +26,6 @@ Verification from the platform root:
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-`tests/test_checker_contracts.py` compares complete check payloads against 28 pre-refactor cases (twelve correct answers, twelve incorrect answers and four compilation failures). `tests/test_programming_checker_registry.py` checks catalog coverage and dispatch. The remaining suites cover negative/safety behavior and sequential submissions.
+`tests/test_checker_contracts.py` compares complete check payloads against 28 recorded cases (twelve correct answers, twelve incorrect answers and four compilation failures). The Task 3 Idyll payloads were updated when its feedback was split into scaffold, stage-name, and four individual stage checks. `tests/test_programming_checker_registry.py` checks catalog coverage and dispatch. The remaining suites cover negative/safety behavior and sequential submissions.
+
+Idyll Task 3 provides its layout, controls, and data helpers in a runnable starter. Students complete five stage-dependent bindings. The starter passes the scaffold and Overview checks but must fail the unfinished stage interactions; writing or preserving exact article prose is not a graded unit.

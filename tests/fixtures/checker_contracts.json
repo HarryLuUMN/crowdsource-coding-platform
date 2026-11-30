@@ -782,18 +782,12 @@
     "check": {
       "task_id": "idyll-story-v2",
       "passed": true,
-      "passed_count": 4,
-      "total_count": 4,
+      "passed_count": 6,
+      "total_count": 6,
       "tests": [
         {
-          "id": "controls",
-          "label": "Bound category and sales-threshold controls",
-          "passed": true,
-          "message": "Requirement satisfied."
-        },
-        {
-          "id": "story-layout",
-          "label": "Four scroll steps with a pinned interactive chart",
+          "id": "scaffold",
+          "label": "Provided scroll-story scaffold",
           "passed": true,
           "message": "Requirement satisfied."
         },
@@ -804,8 +798,26 @@
           "message": "Requirement satisfied."
         },
         {
-          "id": "story-states",
-          "label": "Chart behavior across categories, thresholds, and forward/reverse stages",
+          "id": "overview",
+          "label": "Overview: all sales records",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "focus",
+          "label": "Focus: selected category with all records",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "average",
+          "label": "Average: selected category and monthly means",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold: selected category and strict-threshold highlights",
           "passed": true,
           "message": "Requirement satisfied."
         }
@@ -821,18 +833,12 @@
     "check": {
       "task_id": "idyll-story-v2",
       "passed": false,
-      "passed_count": 3,
-      "total_count": 4,
+      "passed_count": 5,
+      "total_count": 6,
       "tests": [
         {
-          "id": "controls",
-          "label": "Bound category and sales-threshold controls",
-          "passed": true,
-          "message": "Requirement satisfied."
-        },
-        {
-          "id": "story-layout",
-          "label": "Four scroll steps with a pinned interactive chart",
+          "id": "scaffold",
+          "label": "Provided scroll-story scaffold",
           "passed": true,
           "message": "Requirement satisfied."
         },
@@ -843,10 +849,28 @@
           "message": "Requirement satisfied."
         },
         {
-          "id": "story-states",
-          "label": "Chart behavior across categories, thresholds, and forward/reverse stages",
+          "id": "overview",
+          "label": "Overview: all sales records",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "focus",
+          "label": "Focus: selected category with all records",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "average",
+          "label": "Average: selected category and monthly means",
+          "passed": true,
+          "message": "Requirement satisfied."
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold: selected category and strict-threshold highlights",
           "passed": false,
-          "message": "Each stage must map to the required chart data, focus, monthly reference averages, and strict-threshold highlights."
+          "message": "Threshold must show only the selected category and highlight exactly its records with sales strictly greater than the threshold, with no reference line."
         }
       ]
     }

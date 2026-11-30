@@ -109,7 +109,7 @@ Level: [Display value:level /]
           <li><code>reference</code>: a separate array of objects with month and sales values, rendered as a reference line.</li>
           <li><code>highlight</code>: an array of data rows to mark as highlighted observations.</li>
         </ul>
-        <p>Calculate reference and highlighted rows yourself using derived expressions. Use empty arrays when those layers are not needed. For a monthly reference, group by the month field and calculate the mean over the full dataset for that month, rather than over only the selected category.</p>
+        <p>Use empty arrays when reference or highlight layers are not needed. The Level 3 starter already supplies helper expressions for the selected category, monthly averages, and threshold highlights. Reuse those helpers when mapping each stage to the chart; you do not need to implement the monthly average calculation.</p>
       </section>
       <section id="scrolling">
         <h2>Scroll-driven articles</h2>
@@ -128,14 +128,14 @@ Paste the second supplied section here.
 Current section: [Display value:page /]
 [/Pinned]
 [/Scroller]</code></pre>
-        <p>For the study story, include all four Step sections and place the category control, threshold control, stage display, and shared Chart inside one Pinned block. Put the article title and introduction before Scroller, and the closing section after it.</p>
+        <p>The Level 3 starter already includes all four Step sections, one Pinned block, controls, the stage display, and the shared Chart. Keep that supplied structure and complete only the five derived expressions named in Task Description.</p>
         <p>The active step changes when a section's top crosses 40% of the preview viewport, including while scrolling upward. Build derived expressions that map this step and the current controls to the chart's data, focus, reference, and highlight properties. Changing one control should not reset the other control or the current step.</p>
         <p>Identify the stage display with <code>role:"stage"</code> and compute the stage name from the bound step. Use the exact stage names listed in Task Description.</p>
       </section>
       <section id="workflow">
         <h2>Running and checking your article</h2>
         <ol>
-          <li>Write the article in the editor and choose <strong>Run</strong>.</li>
+          <li>Copy the supplied article or starter into the editor, complete the required interactions, and choose <strong>Run</strong>.</li>
           <li>Read <strong>Console output</strong> for compiler or execution errors.</li>
           <li>Open <strong>Compiled Article</strong> and change the inputs. Confirm displayed calculations and messages update correctly, including at the endpoints.</li>
           <li>Open <strong>Checks</strong> to review each requirement. Revise and run again as needed.</li>

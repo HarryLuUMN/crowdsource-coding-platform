@@ -37,9 +37,9 @@ Doubled level: [Display value:doubled /]</code></pre>
   <pre><code>[TextInput value:level type:"number" min:0 max:12 step:1 /]</code></pre>
   <p>Type a number and check the reactive outputs. Multiplication and division handle numeric text in calculations. Keep a Range when the task explicitly requires a slider.</p>
   <h2>Working on the later study levels</h2>
-  <p>Levels 2 and 3 supply complete article text in Task Description. Use Copy article, paste it into the editor, and add controls and reactive components around the supplied sections. Writing new prose is not required.</p>
+  <p>All three levels supply complete article text in Task Description. Use Copy article and paste it into the editor. Levels 1 and 2 ask you to add interactive components; Level 3 supplies a runnable starter with the layout, controls, and data helpers already included. Writing new prose is not required.</p>
   <p>For linked views, derive a shared filtered array and pass it to both Table and Chart. Calculate summaries from the same array. Test different control combinations and the empty-result case. Documentation includes the fixed data declaration and array-expression examples.</p>
-  <p>For a scrolling story, wrap the numbered article sections in Step components under Scroller, with the shared chart and controls inside Pinned. Bind the current step to a variable and derive chart properties from that step. Test downward and upward scrolling, then change controls at each stage to confirm selections persist.</p>
+  <p>For Level 3, keep the supplied Scroller, Pinned, and four Step sections. Complete the five derived expressions for chart data, focus, reference, highlights, and the stage name. The provided helpers already calculate the selected records, monthly averages, and records above the threshold. Test downward and upward scrolling, then change controls at each stage to confirm selections persist.</p>
   <h2>6. Check your work</h2>
   <ol>
     <li>Use Run and read Console output for errors.</li>
