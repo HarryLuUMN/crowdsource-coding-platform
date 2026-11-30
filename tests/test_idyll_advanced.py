@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
+import re
 import subprocess
 import unittest
 
+from study_tasks import IDYLL_STORY_ARTICLE
 from vega_task import SALES_DATA
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -94,23 +96,79 @@ class AdvancedIdyllChecksTests(unittest.TestCase):
         self.assert_rejected('idyll-explorer-v2', SOLUTIONS['idyll-explorer-v2'].replace('name:"minimum" value:0', 'name:"minimum" value:150'))
         self.assert_rejected('idyll-story-v2', SOLUTIONS['idyll-story-v2'].replace('name:"threshold" value:150', 'name:"threshold" value:0'))
 
-    def test_story_checks_stage_mapping_category_average_and_boundaries(self):
+    def test_story_starter_is_valid_scaffold_but_not_a_completed_task(self):
+        result = self.evaluate('idyll-story-v2', IDYLL_STORY_ARTICLE)
+        self.assertNotIn('error', result)
+        self.assertFalse(result['passed'])
+        checks = {check['id']:check['passed'] for check in result['tests']}
+        self.assertEqual({
+            'scaffold':True, 'stage-display':False, 'overview':True,
+            'focus':False, 'average':False, 'threshold':False,
+        }, checks)
+
+    def test_story_feedback_identifies_independent_binding_mistakes(self):
         task = 'idyll-story-v2'
         source = SOLUTIONS[task]
         changes = [
-            ('stage < 2 ? sales : selected', 'sales'),
-            ('row.category === category', 'row.category === "Books"'),
-            ('stage === 1 ? category : ""', '""'),
-            ('stage === 2 ?', 'stage === 1 ?'),
-            (' / sales.filter(item => item.month === row.month).length', ' / 2'),
-            ('row.sales > threshold', 'row.sales >= threshold'),
-            ('stage === 3 ? selected.filter', 'stage === 3 ? sales.filter'),
-            ('["Overview", "Focus", "Average", "Threshold"][stage]', '"Overview"'),
-            ('reference:reference', 'reference:`[]`'),
+            ('stage < 2 ? sales : selected', 'sales', {'average', 'threshold'}),
+            ('stage === 1 ? category : ""', '""', {'focus'}),
+            ('stage === 2 ? monthlyAverage : []', '[]', {'average'}),
+            ('stage === 3 ? aboveThreshold : []', '[]', {'threshold'}),
+            ('stage === 3 ? aboveThreshold : []', '(stage === 0 || stage === 3) ? aboveThreshold : []', {'overview'}),
+            ('["Overview", "Focus", "Average", "Threshold"][stage]', '"Overview"', {'stage-display'}),
         ]
-        for before, after in changes:
+        for before, after, failed in changes:
+            with self.subTest(change=before, replacement=after):
+                self.assertIn(before, source)
+                result = self.assert_rejected(task, source.replace(before, after))
+                self.assertEqual(
+                    ['scaffold', 'stage-display', 'overview', 'focus', 'average', 'threshold'],
+                    [check['id'] for check in result['tests']],
+                )
+                self.assertEqual(failed, {check['id'] for check in result['tests'] if not check['passed']})
+
+    def test_story_checks_category_average_and_strict_threshold_boundaries(self):
+        task = 'idyll-story-v2'
+        source = SOLUTIONS[task]
+        changes = [
+            ('row.category === category', 'row.category === "Books"', {'average', 'threshold'}),
+            ('stage === 2 ? monthlyAverage : []', 'stage === 2 ? selected : []', {'average'}),
+            ('row.sales > threshold', 'row.sales >= threshold', {'threshold'}),
+            ('selected.filter(row => row.sales > threshold)', 'sales.filter(row => row.sales > threshold)', {'threshold'}),
+            ('reference:reference', 'reference:`[]`', {'average'}),
+        ]
+        for before, after, failed in changes:
             with self.subTest(change=before):
+                self.assertIn(before, source)
+                result = self.assert_rejected(task, source.replace(before, after))
+                self.assertEqual(failed, {check['id'] for check in result['tests'] if not check['passed']})
+
+    def test_story_requires_live_sales_dependencies_and_all_control_boundaries(self):
+        task = 'idyll-story-v2'
+        source = SOLUTIONS[task]
+        literal_rows = json.dumps(SALES_DATA, separators=(',', ':'))
+        result = self.assert_rejected(task, source.replace('stage < 2 ? sales : selected', f'stage < 2 ? {literal_rows} : selected'))
+        self.assertEqual({'overview', 'focus'}, {check['id'] for check in result['tests'] if not check['passed']})
+        monthly_averages = [
+            {'month':month, 'sales':sum(row['sales'] for row in SALES_DATA if row['month'] == month) / sum(row['month'] == month for row in SALES_DATA)}
+            for month in sorted({row['month'] for row in SALES_DATA})
+        ]
+        literal_means = json.dumps(monthly_averages, separators=(',', ':'))
+        result = self.assert_rejected(task, source.replace('stage === 2 ? monthlyAverage : []', f'stage === 2 ? {literal_means} : []'))
+        self.assertEqual({'average'}, {check['id'] for check in result['tests'] if not check['passed']})
+        for before, after in [
+            ('row.sales > threshold', 'row.sales > 150'),
+            ('stage === 1 ? category : ""', 'stage === 1 ? "Books" : ""'),
+            ('stage === 2 ? monthlyAverage : []', f'stage === 2 ? {literal_rows} : []'),
+        ]:
+            with self.subTest(change=before):
+                self.assertIn(before, source)
                 self.assert_rejected(task, source.replace(before, after))
+
+    def test_story_does_not_grade_supplied_article_prose(self):
+        source = SOLUTIONS['idyll-story-v2']
+        shortened = re.sub(r'(\[Step index:[0-3]\]).*?(\[/Step\])', r'\1X\2', source, flags=re.DOTALL)
+        self.assertTrue(self.evaluate('idyll-story-v2', shortened)['passed'])
 
     def test_story_requires_scroller_steps_and_pinned_outputs(self):
         task = 'idyll-story-v2'
@@ -128,6 +186,8 @@ class AdvancedIdyllChecksTests(unittest.TestCase):
         self.assert_rejected(task, reversed_steps)
         nested_pinned = source.replace('[/Step]\n[Pinned]', '[Pinned]', 1).replace('[/Pinned]\n[/Scroller]', '[/Pinned]\n[/Step]\n[/Scroller]', 1)
         self.assert_rejected(task, nested_pinned)
+        result = self.assert_rejected(task, source.replace('[Step index:3]', '[Step index:2]'))
+        self.assertEqual(['scaffold'], [check['id'] for check in result['tests']])
         controls = '[Select value:category options:`["Books", "Games", "Music"]` /]'
         self.assert_rejected(task, controls + '\n' + source.replace(controls, ''))
 
