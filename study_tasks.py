@@ -12,11 +12,9 @@ Choose how many items you would like to buy, from 0 to 10.
 
 The selected quantity and total cost are shown below. Adjust the quantity to see both values update."""
 
-IDYLL_CALCULATOR_DESCRIPTION = """Use the supplied article below to build an interactive calculator. Copy the article into the editor and add the interaction components; do not write new article prose.
+IDYLL_CALCULATOR_DESCRIPTION = """Copy the supplied article; no new prose is needed. Add a 0–10 quantity slider (step 1) under Choose Your Quantity. Under Review Your Total, show the quantity and total cost ($5 per item), updating both when the slider changes.
 
-Add a quantity slider ranging from 0 to 10. Each item costs $5. Display the selected quantity and the total cost, and update both values whenever the slider changes.
-
-Place the slider in Choose Your Quantity and the quantity and total cost in Review Your Total. Use Run to test different quantities, inspect Compiled Article and Checks, and Submit when all requirements pass."""
+Run to test, then Submit when all Checks pass."""
 
 IDYLL_EXPLORER_ARTICLE = """# Exploring Sales Across Categories
 
@@ -89,27 +87,27 @@ Current stage: [Display role:"stage" value:stageName /]
 
 Scroll back to an earlier section to revisit that perspective. Your category and threshold selections should remain available throughout the article."""
 
-IDYLL_EXPLORER_DESCRIPTION = """Build an interactive sales explorer using the supplied article below. Copy the article into the editor and add the interaction code; do not write new article prose. Use the fixed sales dataset with [data name:"sales" source:"sales-data.json" /]. It contains month, category, and sales for Books, Games, and Music.
+IDYLL_EXPLORER_DESCRIPTION = """Copy the supplied article and add interactions. Load [data name:"sales" source:"sales-data.json" /].
 
-Controls: add a Select bound to a category variable, with options All, Books, Games, Music (initially All), and a Range bound to a minimum-sales variable, min:0 max:500 step:10 (initially 0). Show both controls and keep them enabled.
+Controls: use an enabled Select (All, Books, Games, Music; initially All) and Range (0–500, step 10; initially 0), bound to separate variables.
 
-Linked views: filter records by BOTH the selected category (All includes every category) and sales greater than or equal to the minimum. Pass the same filtered records to a Table and a point Chart with x:"month" y:"sales" color:"category". Both views must update whenever either control changes.
+Views: show records matching the category (or All) AND sales >= minimum in one Table and one point Chart (x:"month", y:"sales", color:"category"). Both must update with either control.
 
-Summaries: use Display components with role:"count", role:"total", and role:"average" for matching-record count, sales total, and mean sales. Show the mean to two decimal places. With no matches, show count 0, total 0, average —, empty table/chart data, and exactly one visible message No matching records. Hide that message whenever matches exist.
+Summary: use Display roles "count", "total", and "average" for record count, total sales, and mean sales (two decimals). With no matches, show 0, 0, and —; clear both views and show exactly one No matching records. message. Otherwise, hide that message.
 
-Use the provided article headings to place controls, views, and summaries in the corresponding sections. Use Run to test multiple control combinations, inspect Compiled Article and Checks, and Submit when all requirements pass. Documentation explains the supplied components and supported array expressions."""
+Run to test, then Submit when all Checks pass."""
 
-IDYLL_STORY_DESCRIPTION = """Complete the supplied starter below to build a scroll-driven sales story. Copy the whole starter into the editor. It already includes the full article, data loading, controls, Scroller/Pinned layout, and four Step sections. Do not write article prose or rebuild the layout.
+IDYLL_STORY_DESCRIPTION = """Copy the supplied starter, including its sales-data.json loading, layout, controls, and helpers. Complete only chartRows, focus, reference, highlighted, and stageName; keep the provided structure.
 
-Your work: complete only the five derived expressions chartRows, reference, highlighted, focus, and stageName. The starter compiles, but its initial expressions intentionally do not yet pass all Checks. Keep the supplied data, variables, helper expressions, and component structure.
+Map stage 0–3 to these views:
+0 — Overview: all sales; no focus, reference, or highlights.
+1 — Focus: all sales; focus the selected category.
+2 — Average: selected records with monthlyAverage as the all-category mean reference line.
+3 — Threshold: selected records with aboveThreshold as highlights (sales > threshold).
 
-Provided helpers: the starter loads the fixed sales-data.json dataset. selected contains the chosen category's records; monthlyAverage contains the mean sales across ALL categories for each month; aboveThreshold contains the selected category's records with sales strictly greater than threshold. These are already calculated for you. The category control starts at Books; the threshold control ranges from 0 to 500 with step 10 and starts at 150.
+Use the supplied selected, monthlyAverage, and aboveThreshold helpers. Set inactive reference/highlight layers to [] and unused focus to "". Show the corresponding stage name.
 
-Stage 0 (Overview): show all sales records, with no category focus, reference line, or highlights. Stage 1 (Focus): show all records and focus the selected category. Stage 2 (Average): show only selected records and use monthlyAverage as the reference line. Stage 3 (Threshold): show only selected records and use aboveThreshold as the highlights, with no reference line. Use empty arrays for inactive reference/highlight layers, and an empty string when no category is focused.
-
-Make stageName show Overview, Focus, Average, or Threshold for stage 0, 1, 2, or 3. The existing Scroller updates stage automatically in both scroll directions. Changing a control must immediately update the current chart without resetting the stage or the other control.
-
-Use Run, inspect Compiled Article, and scroll forward and backward through all four sections. Try different categories and thresholds, use the separate stage Checks to find remaining errors, then Submit when all requirements pass."""
+Controls must update the current view without resetting the stage or other selection. Run to test both scroll directions, then Submit when all Checks pass."""
 
 
 DSL_TASK_CATALOG = {
