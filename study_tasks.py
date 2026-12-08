@@ -12,9 +12,15 @@ Choose how many items you would like to buy, from 0 to 10.
 
 The selected quantity and total cost are shown below. Adjust the quantity to see both values update."""
 
-IDYLL_CALCULATOR_DESCRIPTION = """Copy the supplied article; no new prose is needed. Add a 0–10 quantity slider (step 1) under Choose Your Quantity. Under Review Your Total, show the quantity and total cost ($5 per item), updating both when the slider changes.
+IDYLL_CALCULATOR_DESCRIPTION = """Copy the supplied article. You do not need to write new prose.
 
-Run to test, then Submit when all Checks pass."""
+## Add the calculator
+
+- Under Choose Your Quantity, add a slider from 0 to 10, with step 1.
+- Under Review Your Total, display the quantity and total cost at $5 per item.
+- Update both values whenever the slider changes.
+
+Run to test. Submit when all Checks pass."""
 
 IDYLL_EXPLORER_ARTICLE = """# Exploring Sales Across Categories
 
@@ -87,27 +93,49 @@ Current stage: [Display role:"stage" value:stageName /]
 
 Scroll back to an earlier section to revisit that perspective. Your category and threshold selections should remain available throughout the article."""
 
-IDYLL_EXPLORER_DESCRIPTION = """Copy the supplied article and add interactions. Load [data name:"sales" source:"sales-data.json" /].
+IDYLL_EXPLORER_DESCRIPTION = """Copy the supplied article. Load [data name:"sales" source:"sales-data.json" /].
 
-Controls: use an enabled Select (All, Books, Games, Music; initially All) and Range (0–500, step 10; initially 0), bound to separate variables.
+## Controls
 
-Views: show records matching the category (or All) AND sales >= minimum in one Table and one point Chart (x:"month", y:"sales", color:"category"). Both must update with either control.
+Bind two enabled controls to separate variables:
 
-Summary: use Display roles "count", "total", and "average" for record count, total sales, and mean sales (two decimals). With no matches, show 0, 0, and —; clear both views and show exactly one No matching records. message. Otherwise, hide that message.
+- Category: `Select` with All, Books, Games, Music. Start at All.
+- Minimum sales: `Range` from 0 to 500, step 10. Start at 0.
 
-Run to test, then Submit when all Checks pass."""
+## Linked views
 
-IDYLL_STORY_DESCRIPTION = """Copy the supplied starter, including its sales-data.json loading, layout, controls, and helpers. Complete only chartRows, focus, reference, highlighted, and stageName; keep the provided structure.
+- Keep records matching the category (All includes every category) and `sales >= minimum`.
+- Show the same records in one `Table` and one point `Chart`: `x:"month"`, `y:"sales"`, `color:"category"`.
+- Update both views when either control changes.
 
-Map stage 0–3 to these views:
-0 — Overview: all sales; no focus, reference, or highlights.
-1 — Focus: all sales; focus the selected category.
-2 — Average: selected records with monthlyAverage as the all-category mean reference line.
-3 — Threshold: selected records with aboveThreshold as highlights (sales > threshold).
+## Summary
 
-Use the supplied selected, monthlyAverage, and aboveThreshold helpers. Set inactive reference/highlight layers to [] and unused focus to "". Show the corresponding stage name.
+- Use `Display` roles `"count"`, `"total"`, and `"average"` for record count, total sales, and mean sales (two decimals).
+- With no matches: show 0, 0, and —; clear both views; show `No matching records.` exactly once.
+- Hide that message when records match.
 
-Controls must update the current view without resetting the stage or other selection. Run to test both scroll directions, then Submit when all Checks pass."""
+Run to test. Submit when all Checks pass."""
+
+IDYLL_STORY_DESCRIPTION = """Copy the supplied starter. Its `sales-data.json` loading, layout, controls, and helpers are ready to use.
+
+## Complete five expressions
+
+Edit only `chartRows`, `focus`, `reference`, `highlighted`, and `stageName`. Keep the supplied structure.
+
+## Stage behavior
+
+- 0 — Overview: show all sales, with no focus, reference, or highlights.
+- 1 — Focus: show all sales and focus the selected category.
+- 2 — Average: show `selected` records with `monthlyAverage` as the all-category mean reference line.
+- 3 — Threshold: show `selected` records and highlight `aboveThreshold` (`sales > threshold`).
+
+## Keep the interactions working
+
+- Use the supplied helpers. Set inactive reference/highlight layers to `[]` and unused focus to `""`.
+- Show the corresponding stage name.
+- Update the current view when controls change, without resetting the stage or other selection.
+
+Run to test both scroll directions. Submit when all Checks pass."""
 
 
 DSL_TASK_CATALOG = {

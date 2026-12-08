@@ -105,6 +105,12 @@ async function main() {
     await waitFor("!!document.querySelector('.introjs-tooltip')", "Formal onboarding must open");
     await completeTour();
     await readyFor('idyll-calculator-v1');
+    assert.equal(await evaluate("document.querySelectorAll('#taskDescription h2').length"), 1);
+    assert.equal(await evaluate("document.querySelectorAll('#taskDescription li').length"), 3);
+    await evaluate('renderTaskDescription(\'## Test\\n\\n- `<img src=x onerror=alert(1)>`\\n\\n<script>alert(1)</script>\')');
+    assert.equal(await evaluate("document.querySelectorAll('#taskDescription img, #taskDescription script').length"), 0, 'Description formatting must treat HTML as text');
+    assert.equal(await evaluate("document.querySelector('#taskDescription code').textContent"), '<img src=x onerror=alert(1)>');
+    await evaluate('renderTaskDescription(selectedTask.description)');
     const legacy = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/structured_solutions.json'), 'utf8'));
     const advanced = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/idyll_advanced_solutions.json'), 'utf8'));
     await enterSource(legacy['idyll-calculator-v1']);
@@ -112,6 +118,10 @@ async function main() {
     await readyFor('idyll-explorer-v2');
     for (const task of ['idyll-explorer-v2', 'idyll-story-v2']) {
       await readyFor(task);
+      assert.equal(await evaluate("document.querySelectorAll('#taskDescription h2').length"), 3);
+      assert.ok(await evaluate("document.querySelectorAll('#taskDescription li').length >= 7"));
+      assert.ok(await evaluate("document.querySelectorAll('#taskDescription code').length > 0"));
+      assert.equal(await evaluate("document.querySelector('.task-guide').scrollWidth <= document.querySelector('.task-guide').clientWidth + 1"), true, 'Task requirements must wrap within the panel');
       assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), '', 'Replacement tasks must start with an empty editor');
       assert.equal(await evaluate("document.querySelector('#taskArticle').hidden"), false);
       assert.equal(await evaluate("document.querySelector('#taskArticleText').textContent === selectedTask.article"), true);

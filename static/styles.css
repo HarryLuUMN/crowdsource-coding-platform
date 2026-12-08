@@ -88,7 +88,13 @@ button { color: inherit; }
 .guide-view { flex: 1; min-width: 0; padding: 20px 24px; overflow: auto; }
 .task-guide { display: flex; align-items: flex-start; }
 .task-copy { width: 100%; min-width: 0; }
-#taskDescription { white-space: pre-line; }
+#taskDescription { margin: 0; color: #c9c8c1; font-size: 14px; line-height: 1.65; font-weight: 450; white-space: pre-line; }
+#taskDescription.formatted-description { display: grid; gap: 8px; white-space: normal; }
+#taskDescription h2 { margin: 6px 0 0; color: var(--ink); font-size: 14px; line-height: 1.4; font-weight: 700; }
+#taskDescription p { font: inherit; }
+#taskDescription ul { margin: 0; padding-left: 20px; }
+#taskDescription li + li { margin-top: 4px; }
+#taskDescription code { padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; background: #11120f; color: var(--ink); font: .92em/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 .task-phase-badge { display: inline-flex; margin-bottom: 9px; border: 1px solid rgba(246, 199, 109, .42); border-radius: 999px; padding: 5px 9px; color: var(--warning); background: rgba(246, 199, 109, .08); font-size: 10px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
 .task-copy h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.2; font-weight: 700; }
 .task-copy p { margin: 0; color: #c9c8c1; font-size: 14px; line-height: 1.62; font-weight: 450; }

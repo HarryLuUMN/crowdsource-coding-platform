@@ -590,9 +590,41 @@ function clearResult() {
   visualizationOutput.innerHTML = "";
 }
 
+function renderTaskDescription(description) {
+  const appendText = (parent, text) => {
+    for (const part of text.split(/(`[^`]+`)/g)) {
+      if (part.startsWith("`") && part.endsWith("`")) {
+        const code = document.createElement("code");
+        code.textContent = part.slice(1, -1);
+        parent.append(code);
+      } else {
+        parent.append(document.createTextNode(part));
+      }
+    }
+  };
+  taskDescription.replaceChildren();
+  for (const block of description.trim().split(/\n\s*\n/)) {
+    const lines = block.split("\n");
+    const heading = block.startsWith("## ");
+    const list = lines.every(line => line.startsWith("- "));
+    const element = document.createElement(heading ? "h2" : list ? "ul" : "p");
+    if (list) {
+      for (const line of lines) {
+        const item = document.createElement("li");
+        appendText(item, line.slice(2));
+        element.append(item);
+      }
+    } else {
+      appendText(element, heading ? block.slice(3) : block);
+    }
+    taskDescription.append(element);
+  }
+}
+
 function setStudyPhase(phase, sourceStorageScope) {
   currentStudyPhase = phase;
   const practice = phase === "practice";
+  taskDescription.classList.toggle("formatted-description", !practice && language === "idyll" && Boolean(selectedTask));
   document.querySelector("#howItWorksButton").hidden = false;
   document.querySelector(".task-selectors").hidden = practice;
   languageSelect.value = language;
@@ -667,7 +699,10 @@ function setStudyPhase(phase, sourceStorageScope) {
     documentationFrame.src = language === "idyll" ? "/idyll-guide.html" : `/dsl-guide.html#${language}`;
     tutorialFrame.src = `/${language}-tutorial.html`;
   }
-  if (!practice && selectedTask) taskDescription.textContent = selectedTask.description;
+  if (!practice && selectedTask) {
+    if (language === "idyll") renderTaskDescription(selectedTask.description);
+    else taskDescription.textContent = selectedTask.description;
+  }
   const article = !practice ? selectedTask?.article : "";
   document.querySelector("#taskArticle").hidden = !article;
   document.querySelector("#taskArticleText").textContent = article || "";
