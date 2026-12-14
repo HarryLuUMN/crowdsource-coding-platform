@@ -6,7 +6,6 @@ from urllib.request import Request, urlopen
 import server
 from study_tasks import DSL_TASK_CATALOG, TASK_DSL
 from tests import test_server_api
-from tests.test_compiler import VALID_PROGRAM
 
 
 class DslRouteTests(unittest.TestCase):
@@ -15,7 +14,7 @@ class DslRouteTests(unittest.TestCase):
     tearDown = test_server_api.ServerApiTests.tearDown
     post_json = test_server_api.ServerApiTests.post_json
 
-    def test_four_paths_and_slash_variants_serve_same_editor(self):
+    def test_three_paths_and_slash_variants_serve_same_editor(self):
         for dsl in DSL_TASK_CATALOG:
             for suffix in ['', '/']:
                 with urlopen(self.base_url + '/' + dsl + suffix + '?PROLIFIC_PID=preserved') as response:
@@ -31,12 +30,30 @@ class DslRouteTests(unittest.TestCase):
         with urlopen(self.base_url + '/api/task-catalog') as response:
             catalog = json.load(response)['catalog']
         self.assertEqual(catalog, DSL_TASK_CATALOG)
-        self.assertEqual(len(TASK_DSL), 12)
-        self.assertTrue(all(len(entry['tasks']) == 3 for entry in catalog.values()))
+        self.assertEqual(set(catalog), {'vega-lite', 'idyll', 'penrose'})
+        self.assertEqual(len(TASK_DSL), 6)
+        for group in catalog.values():
+            self.assertEqual([task['difficulty'] for task in group['tasks']], ['easy', 'hard'])
+            for task in group['tasks']:
+                self.assertTrue(task['description'].strip())
+        easy, hard = catalog['idyll']['tasks']
+        self.assertIn('## Set the Unit Price', easy['article'])
+        self.assertIn('## 3. Threshold', hard['article'])
+        self.assertNotIn('[Scroller', hard['article'])
         with urlopen(self.base_url + '/task-catalog.js') as response:
             script = response.read().decode()
             self.assertTrue(script.startswith('window.DSL_TASK_CATALOG = '))
             self.assertEqual(json.loads(script.removeprefix('window.DSL_TASK_CATALOG = ').strip().removesuffix(';')), catalog)
+
+    def test_old_study_routes_and_retired_task_ids_are_inactive(self):
+        with self.assertRaises(HTTPError) as retired:
+            urlopen(self.base_url + '/knitscript')
+        self.assertEqual(404, retired.exception.code)
+        for task in ('knitscript-plain-v1', 'idyll-story-v2', 'penrose-points-v1', 'vega-lite-scatter-v1'):
+            status, _ = self.post_json('/api/sessions', {'participant_id': 'old-link', 'task_id': task})
+            self.assertEqual(400, status)
+        with urlopen(self.base_url + '/api/study-config') as response:
+            self.assertEqual('vega-lite-bar-v1', json.load(response)['task_id'])
 
     def test_new_task_requires_matching_dsl_at_session_and_run(self):
         for path in ['/api/sessions', '/api/run']:
@@ -58,14 +75,13 @@ class DslRouteTests(unittest.TestCase):
         self.assertTrue(result['trace_saved'])
         self.assertFalse(result['check']['passed'])
         self.assertEqual(self.post_json('/api/submit', run)[0], 200)
-        run['task_id'] = 'penrose-overlap-v1'
+        run['task_id'] = 'penrose-regions-v1'
         self.assertEqual(self.post_json('/api/run', run)[0], 400)
 
-    def test_all_four_catalog_runners(self):
+    def test_all_three_catalog_runners(self):
         cases = [
-            ('knitscript', 'knitscript-plain-v1', VALID_PROGRAM),
             ('vega-lite', 'vega-lite-bar-v1', json.dumps({'data': {'url': '/sales-data.json'}, 'mark': 'bar', 'encoding': {'x': {'field': 'category', 'type': 'nominal'}, 'y': {'aggregate': 'sum', 'field': 'sales', 'type': 'quantitative'}}})),
-            ('idyll', 'idyll-calculator-v1', '[var name:"q" value:2 /]\n[Display value:`q * 5` /]'),
+            ('idyll', 'idyll-calculator-v2', '[var name:"q" value:2 /]\n[Display value:`q * 5` /]'),
             ('penrose', 'penrose-nested-v1', 'Set A\nPoint p\nIn(p, A)\nAutoLabel All'),
         ]
         for dsl, task, source in cases:
@@ -77,7 +93,7 @@ class DslRouteTests(unittest.TestCase):
                 self.assertFalse(result['check']['passed'])
 
     def test_general_vega_preserves_data_and_blocks_external_resources(self):
-        request = {'dsl': 'vega-lite', 'task_id': 'vega-lite-scatter-v1', 'source': json.dumps({'data': {'values': [{'x': 1, 'y': 2}]}, 'transform': [{'filter': 'datum.x > 0'}], 'mark': 'point', 'encoding': {'x': {'field': 'x', 'type': 'quantitative'}, 'y': {'field': 'y', 'type': 'quantitative'}}})}
+        request = {'dsl': 'vega-lite', 'task_id': 'vega-lite-linked-sales-v1', 'source': json.dumps({'data': {'values': [{'x': 1, 'y': 2}]}, 'transform': [{'filter': 'datum.x > 0'}], 'mark': 'point', 'encoding': {'x': {'field': 'x', 'type': 'quantitative'}, 'y': {'field': 'y', 'type': 'quantitative'}}})}
         _, result = server.evaluate_source(request['source'], request['task_id'])
         self.assertTrue(result['ok'], result)
         self.assertEqual(result['spec']['data']['values'], [{'x': 1, 'y': 2}])

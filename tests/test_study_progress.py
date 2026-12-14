@@ -37,15 +37,15 @@ class StudyProgressTests(unittest.TestCase):
         return session
 
     def test_first_task_only_then_persistent_sequential_completion(self):
-        self.assertEqual([True, False, False], [task["unlocked"] for task in self.progress()["tasks"]])
+        self.assertEqual([True, False], [task["unlocked"] for task in self.progress()["tasks"]])
         with self.assertRaisesRegex(ValueError, "preceding"):
             assert_task_unlocked(self.store, "person-one", self.tasks[1], self.identity)
-        for index in range(3):
+        for index in range(len(self.tasks)):
             self.complete(index)
             restarted = TraceStore(Path(self.directory.name))
             progress = task_progress(restarted, "person-one", "idyll", self.identity)
             self.assertEqual(index + 1, sum(task["completed"] for task in progress["tasks"]))
-            self.assertEqual(self.tasks[index + 1] if index < 2 else None, progress["current_task_id"])
+            self.assertEqual(self.tasks[index + 1] if index + 1 < len(self.tasks) else None, progress["current_task_id"])
         self.assertTrue(self.progress()["completed"])
 
     def test_pass_without_final_trace_does_not_unlock(self):

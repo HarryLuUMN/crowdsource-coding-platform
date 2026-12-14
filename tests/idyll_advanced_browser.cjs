@@ -1,12 +1,12 @@
 const assert = require("node:assert/strict");
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 const chrome = process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const base = process.env.STUDIO_URL || "http://127.0.0.1:8171";
-const root = path.join(__dirname, "..");
+const checkLinkedVega = require("./linked_vega_browser.cjs");
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function main() {
@@ -89,9 +89,9 @@ async function main() {
       {month:'2025-01-01',category:'Music',sales:100},
       {month:'2025-02-01',category:'Music',sales:140},
     ];
-    const render = async source => {
+    const render = async (source, dataset = data) => {
       const ast=await compile(source,{async:true,spellcheck:false});
-      await evaluate(`document.querySelector('#advanced-frame').contentWindow.postMessage({type:'idyll.render',ast:${JSON.stringify(ast)},datasets:{sales:${JSON.stringify(data)}}},'*')`);
+      await evaluate(`document.querySelector('#advanced-frame').contentWindow.postMessage({type:'idyll.render',ast:${JSON.stringify(ast)},datasets:{sales:${JSON.stringify(dataset)}}},'*')`);
       await delay(250);
       assert.equal(await evaluate("document.querySelector('#preview-error').hidden",preview),true,await evaluate("document.querySelector('#preview-error').textContent",preview));
     };
@@ -114,39 +114,54 @@ async function main() {
     assert.equal(await evaluate("JSON.parse(document.querySelector('[data-chart-data]').dataset.chartData).length",preview),0);
     await setControl('input[type=range]',0);
     assert.equal(await evaluate("document.querySelectorAll('tbody tr').length",preview),2);
-    const story = '[data name:"sales" source:"sales-data.json" /]\n[var name:"category" value:"Books" /]\n[var name:"threshold" value:150 /]\n[var name:"stage" value:0 /]\n[derived name:"selected" value:`sales.filter(row=>row.category===category)` /]\n[derived name:"mean" value:`sales.filter(row=>row.category==="Books").map(row=>({month:row.month,sales:sales.filter(point=>point.month===row.month).reduce((sum,point)=>sum+point.sales,0)/3}))` /]\n[Scroller step:stage]\n[Step index:0]# Whole picture\nSee all the sales categories.[/Step]\n[Step index:1]# Focus\nSelect one category.[/Step]\n[Step index:2]# Compare\nCompare with the monthly average.[/Step]\n[Step index:3]# Threshold\nHighlight large sales values.[/Step]\n[Pinned]\n[Select value:category options:`["Books","Games","Music"]` /]\n[Range value:threshold min:0 max:500 step:10 /]\nStage: [Display value:stage /]\n[Chart data:`stage < 2 ? sales : selected` type:"line" x:"month" y:"sales" color:"category" focus:`stage === 1 ? category : ""` reference:`stage === 2 ? mean : []` highlight:`stage === 3 ? selected.filter(row=>row.sales>threshold) : []` /]\n[/Pinned]\n[/Scroller]';
-    await render(story);
-    await waitFor("document.querySelectorAll('[data-story-step]').length===4",'Four story steps must render',preview);
+    const story = fs.readFileSync(path.join(__dirname, 'fixtures/current/idyll/hard.idyll'), 'utf8');
+    const sales = await (await fetch(base + '/sales-data.json')).json();
+    await render(story, sales);
+    await waitFor("document.querySelectorAll('[data-story-step]').length===3",'Three story steps must render',preview);
+    const article = () => evaluate("document.querySelector('.idyll-pinned').innerText", preview);
+    const records = () => evaluate("JSON.parse(document.querySelector('[data-chart-data]').dataset.chartData)", preview);
     const scrollToStep = async index => {
       await evaluate(`(()=>{const step=document.querySelector('[data-story-step="${index}"]');window.scrollTo(0,window.scrollY+step.getBoundingClientRect().top-window.innerHeight*0.3);})()`,preview);
       await waitFor(`document.querySelector('[data-active-step]').dataset.activeStep==='${index}'`,'Scroll must update the bound stage',preview);
     };
     await scrollToStep(0);
-    assert.equal(await evaluate("JSON.parse(document.querySelector('[data-chart-data]').dataset.chartData).length",preview),6);
+    assert.equal((await records()).length, 18);
+    assert.match(await article(), /Overview/);
+    assert.doesNotMatch(await article(), /Highlighted observations/);
     await scrollToStep(1);
-    assert.equal(await evaluate("document.querySelector('[data-chart-focus]').dataset.chartFocus",preview),'Books');
-    await setControl('select','Games');
-    assert.equal(await evaluate("document.querySelector('[data-chart-focus]').dataset.chartFocus",preview),'Games');
-    await setControl('input[type=range]',100);
+    assert.match(await article(), /Focus/);
+    assert.deepEqual(await records(), sales.filter(row => row.category === "Books"));
+    await setControl("select", "Games");
+    assert.deepEqual(await records(), sales.filter(row => row.category === "Games"));
+    await setControl("input[type=range]", 150);
     await scrollToStep(2);
-    assert.equal(await evaluate("JSON.parse(document.querySelector('[data-chart-reference]').dataset.chartReference).length",preview),2);
-    assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-reference').length",preview),1);
+    assert.match(await article(), /Threshold/);
+    assert.deepEqual(await records(), sales.filter(row => row.category === "Games"));
+    assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview), 2);
+    assert.match(await article(), /Highlighted observations:\s*2/);
+    assert.match(await article(), /Highlighted sales total:\s*365/);
     const pinBefore=await evaluate("document.querySelector('.idyll-pinned').getBoundingClientRect().top",preview);
     await evaluate("window.scrollBy(0,100)",preview);
     await delay(100);
     const pinAfter=await evaluate("document.querySelector('.idyll-pinned').getBoundingClientRect().top",preview);
     assert.ok(Math.abs(pinBefore-pinAfter)<2,'Pinned region must stay visible while the article scrolls');
-    await scrollToStep(3);
-    assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview),1);
-    assert.equal(await evaluate("JSON.parse(document.querySelector('[data-chart-highlight]').dataset.chartHighlight)[0].sales",preview),160);
+    await setControl("input[type=range]", 190);
+    assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview), 0);
+    assert.match(await article(), /Highlighted observations:\s*0/);
+    assert.match(await article(), /Highlighted sales total:\s*0/);
+    assert.equal((await article()).split("No sales exceed the threshold.").length, 2);
     await scrollToStep(1);
     assert.equal(await evaluate("document.querySelector('select').value",preview),'Games');
-    assert.equal(await evaluate("document.querySelector('input[type=range]').value",preview),'100');
-    assert.equal(await evaluate("document.querySelector('[data-chart-focus]').dataset.chartFocus",preview),'Games');
-    assert.equal(await evaluate("document.querySelector('.idyll-chart-reference') === null",preview),true);
+    assert.equal(await evaluate("document.querySelector('input[type=range]').value",preview),'190');
+    assert.doesNotMatch(await article(), /Highlighted observations|No sales exceed/);
+    await scrollToStep(0);
+    assert.equal((await records()).length, 18);
+    await scrollToStep(2);
+    assert.match(await article(), /No sales exceed/);
     assert.equal(await evaluate("document.querySelector('#preview-error').hidden",preview),true);
     assert.equal(await evaluate("fetch('/api/health').then(()=>false).catch(()=>true)",preview),true,'Preview must retain network isolation');
-    console.log('Advanced Idyll browser: shared data, linked table/chart, empty results, SVG overlays, forward/reverse scroll, sticky geometry, and persistent controls passed.');
+    console.log('Idyll linked views, three story stages, threshold summary, sticky geometry and reverse scrolling passed.');
+    await checkLinkedVega({ evaluate, waitFor, send, sessionId });
   } finally {
     socket?.close();
     browser.kill();

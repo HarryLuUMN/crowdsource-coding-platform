@@ -1,22 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>DSL runtime guides</title><link rel="stylesheet" href="/documentation.css"></head>
+<head><meta charset="utf-8"><title>Penrose documentation</title><link rel="stylesheet" href="/documentation.css"></head>
 <body>
-<h1>DSL runtime guides</h1>
-<section id="idyll">
-<h2>Idyll</h2>
-<p>Write article source in the editor and choose Run. Variables, derived expressions and built-in controls update in the interactive preview. Compilation checks markup; expression errors appear when the preview runs. Only the fixed sales dataset is available; external or asynchronous data imports and front matter are unavailable.</p>
-<pre>[var name:"quantity" value:2 /]
-[derived name:"total" value:`quantity * 5` /]
-# Cost calculator
-[Range value:quantity min:0 max:10 /]
-Total: [Display value:total /]
-[Conditional if:`quantity &gt; 5`]Bulk order[/Conditional]</pre>
-<p><a href="/idyll-guide.html">Full in-platform Idyll documentation</a> · <a href="/idyll-tutorial.html">Idyll tutorial</a></p>
-<p><a href="https://idyll-lang.org/docs/syntax" target="_blank" rel="noopener noreferrer">Official Idyll syntax reference</a></p>
-</section>
+<h1>Penrose Substance</h1>
 <section id="penrose">
-<h2>Penrose Substance</h2>
 <p>The editor accepts Substance source. A fixed Domain and Style provide Set and Point objects and the relationships Subset, Disjoint, Intersecting, In and NotIn. Layout uses a fixed variation for repeatability.</p>
 <pre>Set A, B
 Point p
@@ -25,6 +12,6 @@ In(p, A)
 AutoLabel All</pre>
 <p><a href="/penrose-domain.dsl" target="_blank">Provided Domain</a> · <a href="/penrose-style.sty" target="_blank">Provided Style</a> · <a href="https://penrose.ink/docs/ref/substance/" target="_blank" rel="noopener noreferrer">Official Substance reference</a></p>
 </section>
-<p>DSL study paths include task checks and Submit. Complete and submit each task successfully to unlock the next. Legacy playground URLs remain Run-only.</p>
-<p>Idyll task checks support unstyled built-in Range/TextInput controls bound to variables, derived values, arithmetic, comparisons, logical and conditional expressions, and selected Math helpers. Use a step of 1 for sliders. Custom functions, arbitrary JavaScript calls and custom styles cannot be verified by the checker. The preview may render programs outside this checking subset.</p>
+<h2>Indexed statements</h2>
+<p>Use <code>Point dot_i for i in [1, 3]</code> to declare dot_1, dot_2 and dot_3. An indexed predicate such as <code>In(dot_i, A) for i in [1, 3] where i != 2</code> applies to dot_1 and dot_3. Declare set A before using it. Write <code>NotIn</code> explicitly for a point that must be outside a set.</p>
 </body></html>

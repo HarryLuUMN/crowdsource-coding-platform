@@ -4,10 +4,10 @@ import re
 import subprocess
 import unittest
 
-from study_tasks import IDYLL_STORY_ARTICLE
 from vega_task import SALES_DATA
 
 ROOT = Path(__file__).resolve().parents[1]
+IDYLL_STORY_ARTICLE = (ROOT / 'tests/fixtures/idyll_story_legacy.idyll').read_text()
 SOLUTIONS = json.loads((ROOT / 'tests/fixtures/idyll_advanced_solutions.json').read_text())
 RUN_CHECK = r'''
 const fs = require('fs');

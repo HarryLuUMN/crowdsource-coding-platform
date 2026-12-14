@@ -1,6 +1,6 @@
 # CrowdCode
 
-A browser-based environment for writing KnitScript and compiling it through the real KnitScript toolchain. It also records replayable programming traces and preserves every compiler result for later benchmark analysis.
+CrowdCode runs two independent programming tasks per participant in Vega-Lite, Idyll or Penrose. It also records replayable programming traces and preserves every compiler result for later benchmark analysis.
 
 ## Run locally
 
@@ -9,12 +9,14 @@ Python 3.12 is recommended.
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+npm ci --ignore-scripts
+npm run build
 .venv/bin/python server.py
 ```
 
 Open [http://127.0.0.1:8000/?preview=1](http://127.0.0.1:8000/?preview=1), write a program from scratch, and press **Run** or <kbd>Cmd/Ctrl</kbd> + <kbd>Enter</kbd>.
 
-Vega-Lite sales task: [local preview](http://127.0.0.1:8000/?preview=1&task=vega-lite-sales-v1). Node.js is required in addition to Python for this task (included in the Docker image). Local formal-task language selectors can switch between tasks; production selectors stay locked. To assign Vega-Lite, use `?task=vega-lite-sales-v1` on the study URL and retain the Prolific ID parameters. Each task has a separate draft and telemetry outbox. The task supports single-view specifications referencing `/sales-data.json`, without data transformations, aggregation, binning, or time-unit conversion. Checks validate task structure and execute the compiled chart with the pinned official runtime; they do not assess the aesthetic quality of titles or prove that the participant interacted with every mark.
+Choose a language with [Vega-Lite](http://127.0.0.1:8000/vega-lite?preview=1), [Idyll](http://127.0.0.1:8000/idyll?preview=1) or [Penrose](http://127.0.0.1:8000/penrose?preview=1). Python practice precedes the formal tasks. The guide suggests about 20 minutes for Easy and 40 minutes for Hard. These are estimates, with no automatic cutoff.
 
 ## Trace storage
 
@@ -70,7 +72,7 @@ The dashboard shows Prolific identifiers, session status, event totals, the orde
 
 ## Test
 
-The twelve DSL task rubrics live in [`programming-checkers/`](programming-checkers/README.md), with one checker file per task and shared parsing/evaluation helpers. `registry.json` maps catalog task IDs to their checker files; the server uses that registry for both Run and Submit.
+The six DSL task rubrics live in [`programming-checkers/`](programming-checkers/README.md), with one checker file per task and shared parsing/evaluation helpers. `registry.json` maps catalog task IDs to their checker files; the server uses that registry for both Run and Submit.
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
@@ -104,17 +106,9 @@ See [PROLIFIC_SETUP.md](PROLIFIC_SETUP.md) for the external study URL, completio
 
 Compilation runs in a temporary subprocess with time, file-size, and file-descriptor limits. This is appropriate for local development and controlled testing. Before accepting untrusted public submissions, move `compiler_worker.py` into a dedicated sandbox such as Modal Sandbox, gVisor, or Firecracker and disable outbound networking.
 
-## Four-language runtime support
+## Legacy runtime links
 
-Install the pinned JavaScript runtimes and build the isolated Idyll preview before starting the Python server:
-
-```bash
-npm ci --ignore-scripts
-npm run build
-.venv/bin/python server.py
-```
-
-The local language selector now includes KnitScript, Vega-Lite, Idyll and Penrose. Production language assignment remains URL-based. Direct preview URLs:
+These explicit query links preserve access to earlier standalone tasks and playgrounds. Use the DSL paths above for the current study.
 
 - KnitScript: `/?preview=1&task=stockinette-swatch-v1`
 - Vega-Lite: `/?preview=1&task=vega-lite-sales-v1`
@@ -141,9 +135,7 @@ For the full browser smoke test, start the app and run `STUDIO_URL=http://127.0.
 
 ## DSL paths and task sets
 
-Use `/knitscript`, `/vega-lite`, `/idyll`, or `/penrose` to assign a language and its three-task set. A trailing slash is also accepted. Each path opens Task 01 by default; `?task=<catalog-task-id>` selects another task within that DSL. For example, `/penrose?task=penrose-points-v1&preview=1` opens the points-and-sets task. Unknown or cross-DSL task query values fall back to that path's first task, never another language.
-
-The task selector shows the three tasks in order; later tasks stay locked until the current task passes Submit and its trace is finalized. The language selector is locked on these paths, including local previews. Each task has an independent draft and telemetry session. Reload resumes the earliest unfinished task; editing the URL cannot bypass progression. Navigation preserves Prolific ID parameters and waits for pending events to save. Without `preview=1`, the existing participant identity gate remains in place.
+Use `/vega-lite`, `/idyll` or `/penrose` to assign a language. The root defaults to Vega-Lite. The path locks the language even in previews. Each task has an independent blank editor, draft and telemetry session. Reload resumes the earliest unfinished task. A task query cannot skip Easy. Navigation preserves Prolific parameters and waits for pending events to save.
 
 `study_tasks.py` is the shared task catalog, exposed through `/api/task-catalog` and `/task-catalog.js`. New catalog sessions and Run requests include both `task_id` and `dsl`; the server rejects mismatches. Run displays task feedback. Submit re-evaluates the current source, saves the execution and submission, and advances only after accepted source and trace finalization are durable. Legacy root `/?task=...` links and their existing submission behavior are preserved.
 
@@ -154,9 +146,9 @@ Verify path assignment, task navigation, independent drafts, participant query p
 
 ## Checked submission and sequential completion
 
-Every DSL task set now enforces Task 01 → Task 02 → Task 03 on the server. Progress is reconstructed from saved passing submissions, linked successful executions and finalized source snapshots, scoped by participant, study and Prolific session. A passing submission alone does not unlock the next task until trace finalization succeeds. Failed attempts remain saved. Exact-source retries reuse the accepted submission; finalized source cannot be replaced. Only completion of all three tasks exposes the Prolific completion link.
+Every DSL enforces Easy → Hard. Passing Submit and finalizing the trace unlocks the next task. The server recovers progress from accepted submissions, linked executions and matching final sources within the participant, study and Prolific session. The completion dialog offers the configured Prolific link after Hard.
 
-KnitScript rubrics inspect compiled stitches, securing rows, bed patterns and carrier use. Vega-Lite checks executed chart marks, values, colors and titles; it verifies output semantics, not source-data provenance. Penrose checks compiled declarations/relations, labels and optimized geometric relationships. Idyll checks bound controls and reactive outputs using bounded AST interpretation, never server-side participant JavaScript evaluation. The advanced tasks also check linked table/chart data and scroll-stage mappings across category and threshold combinations. Its accepted checking subset is documented in the runtime guide; custom functions/styles and arbitrary calls are not supported by task checking even if the preview can render them. Pilot these rubrics with participants before formal collection.
+Vega-Lite checks the supplied dataset, rendered marks, titles and linked view interactions. Penrose checks declared relationships, labels, geometry and indexed source. Idyll checks reactive outputs using bounded interpretation of the compiled article. Both Run and Submit pass the original source to the registered checker.
 
 Regression commands:
 
@@ -169,17 +161,15 @@ STUDIO_URL=http://127.0.0.1:8000 node tests/sequential_browser.cjs
 
 Intro.js 8.6.0 provides a seven-step guide after practice and before the first formal task on each DSL path. It explains levels, task requirements, editing, supplied documentation, Run, passing checks and Submit/save/advance. Participants must finish the guide before formal controls and telemetry start. Closing or failing to load the guide leaves a retry notice. Completion is remembered locally by participant, DSL, study and session; later tasks do not repeat the guide automatically.
 
-“Start UI Tutorial” beside Task Description opens the guide during practice and reopens it during formal tasks without changing source, running programs or submitting work. During replay, formal event recording pauses and client elapsed time excludes the guide duration; server wall-clock timestamps remain unchanged. Practice and required onboarding never create formal sessions through the periodic uploader. Intro.js is served locally, without a CDN; `npm run build` copies its JS, CSS and AGPL license into generated vendor assets. Editor CSP permits inline style attributes required for tooltip positioning while retaining same-origin scripts and no inline script execution.
+“Launch User Onboarding” beside Task Description opens the guide during practice and reopens it during formal tasks without changing source, running programs or submitting work. During replay, formal event recording pauses and client elapsed time excludes the guide duration; server wall-clock timestamps remain unchanged. Practice and required onboarding never create formal sessions through the periodic uploader. Intro.js is served locally, without a CDN; `npm run build` copies its JS, CSS and AGPL license into generated vendor assets. Editor CSP permits inline style attributes required for tooltip positioning while retaining same-origin scripts and no inline script execution.
 
 Run `STUDIO_URL=http://127.0.0.1:8000 node tests/onboarding_browser.cjs` for guide completion, cancel/retry, resource failure, replay isolation and reload tests. Existing browser regression tests also finish the real guide before exercising submissions.
 
-For testing, append `onboarding=1` to a DSL URL, for example `/knitscript?preview=1&onboarding=1`. This forces the guide even if it was already completed, including on later or completed task sets. It does not reset progress or bypass unfinished practice; a new participant still completes practice before the guide. Remove the parameter to restore normal one-time onboarding.
+For testing, append `onboarding=1` to a DSL URL, for example `/vega-lite?preview=1&onboarding=1`. This forces the guide even if it was already completed, including on later or completed task sets. It does not reset progress or bypass unfinished practice; a new participant still completes practice before the guide. Remove the parameter to restore normal one-time onboarding.
 
 
-## Advanced Idyll task versions
+## Idyll articles
 
-The current Idyll path keeps `idyll-calculator-v1` as Level 1 and uses `idyll-explorer-v2` (linked sales explorer) and `idyll-story-v2` (scroll-driven sales story) for Levels 2 and 3. Old converter/conditional traces keep their original task IDs; they are not treated as completion of the replacement tasks. Participants who finished the existing calculator can proceed to the new explorer.
+The two-slider calculator and three-section sales story provide copyable prose. Participants write all declarations, calculations, components and layout. The only dataset import is `[data name:"sales" source:"sales-data.json" /]`. The checker and preview use the same fixed records.
 
-All three Idyll tasks supply copyable article text in Task Description. Editors still start empty. Level 3 supplies a complete, runnable starter including Scroller/Pinned, four Step sections, controls, dataset loading, and helpers for selected records, monthly averages, and threshold highlights. Participants complete only five derived expressions mapping the stage to chart data, focus, reference, highlights, and stage name. Its checker reports the supplied scaffold and each stage separately. This reduces layout and data-preparation work toward a one-hour target for the three tasks; participant timing still needs pilot validation. The only dataset import is `[data name:"sales" source:"sales-data.json" /]`; the server supplies the same fixed rows to the safe checker and isolated preview. No new network capability is granted to previews.
-
-Advanced checks use bounded AST interpretation rather than executing participant JavaScript on the server. Component props are checked across category/threshold combinations and story stages. Generic Scroller/Pinned behavior, reverse scrolling, and control persistence are separately exercised in the browser tests; model checks alone are not evidence of browser layout correctness.
+Run `node tests/idyll_task_flow_browser.cjs` for both submissions and `node tests/idyll_advanced_browser.cjs` for scroll, filtering, brush and slider interactions in Idyll and Vega-Lite.

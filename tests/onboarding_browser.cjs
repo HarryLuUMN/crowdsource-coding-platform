@@ -141,15 +141,16 @@ async function main() {
     await waitFor("!!document.querySelector('.introjs-tooltip')", "First formal task should automatically show tour");
     assert.equal(await evaluate("formalSessionReady"), false);
     assert.equal(await evaluate("document.querySelector('#runButton').disabled && document.querySelector('#sourceEditor').disabled"), true);
-    assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Complete three tasks/);
+    assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Complete two tasks/);
     assert.equal(await evaluate("document.querySelector('#submitButton span').textContent.trim()"),'Submit','Guide must not retain practice submission loading text');
     assert.equal(await evaluate("getComputedStyle(document.querySelector('.introjs-helperLayer')).borderTopWidth"), '3px');
     await screenshot('step1');
     await next();
     assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Read the task requirements/);
+    assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /20 minutes.*40 minutes/);
     await evaluate("document.querySelector('.introjs-prevbutton').click()");
     await delay(200);
-    assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Complete three tasks/);
+    assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Complete two tasks/);
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39},sessionId);
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39},sessionId);
     await delay(200);
@@ -165,7 +166,7 @@ async function main() {
       }
     }
     assert.match(await evaluate("document.querySelector('.introjs-tooltip').textContent"), /Submit when you are ready/);
-    assert.equal(await evaluate("document.querySelector('.introjs-nextbutton').textContent.trim()"), 'Start Level 1');
+    assert.equal(await evaluate("document.querySelector('.introjs-nextbutton').textContent.trim()"), 'Start Task 1');
     assert.equal(await evaluate("getComputedStyle(document.querySelector('#submitButton')).opacity"), '1');
     assert.equal(await evaluate("document.querySelector('#submitButton').classList.contains('studio-onboarding-action')"), true);
     await screenshot('step7');
@@ -206,7 +207,7 @@ async function main() {
     await waitFor("formalSessionReady && !document.querySelector('#runButton').disabled", "Removing force flag must restore normal entry");
     assert.equal(await evaluate("!!document.querySelector('.introjs-tooltip')"), false);
     const second=`missing-smoke-${Date.now()}`;
-    await navigate(`${base}/knitscript?preview=1&PROLIFIC_PID=${second}&STUDY_ID=intro-study&SESSION_ID=intro-missing-session`);
+    await navigate(`${base}/vega-lite?preview=1&PROLIFIC_PID=${second}&STUDY_ID=intro-study&SESSION_ID=intro-missing-session`);
     await evaluate("window.savedOnboarding=window.StudioOnboarding; window.StudioOnboarding=undefined;");
     const beforeFailure=mutations().length;
     await enterPractice();
@@ -224,7 +225,7 @@ async function main() {
     await waitFor("!!document.querySelector('.introjs-tooltip')", "Required guide can be retried after closing");
     for(let step=0;step<7;step++) await next();
     await waitFor("formalSessionReady && !onboardingActive && !document.querySelector('#runButton').disabled", "Retried guide must unlock task");
-    for (const dsl of ['knitscript', 'vega-lite', 'idyll', 'penrose']) {
+    for (const dsl of ['vega-lite', 'idyll', 'penrose']) {
       await navigate(`${base}/${dsl}?preview=1&PROLIFIC_PID=console-${dsl}-${Date.now()}`);
       await waitFor("!document.querySelector('#runButton').disabled", "Practice must initialize");
       assert.equal(await evaluate("activeTab"), 'console', `${dsl} practice must default to Console`);
@@ -251,7 +252,6 @@ async function main() {
       }
       await send('Emulation.clearDeviceMetricsOverride', {}, sessionId);
       const expectedTabs = {
-        knitscript: ['Console output', 'Knitout', 'Visualization', 'Checks'],
         'vega-lite': ['Console output', 'Specification', 'Visualization', 'Checks'],
         idyll: ['Console output', 'Compiled Article', 'Compiled JSON', 'Checks'],
         penrose: ['Console output', 'Compiled output', 'Visualization', 'Checks'],
@@ -263,8 +263,8 @@ async function main() {
         assert.equal(await evaluate(`document.querySelector('#${{console:'consoleOutput',visualization:'visualizationOutput',knitout:'knitoutOutput',tests:'testOutput'}[name]}').hidden`), false);
       }
       await evaluate("document.querySelector('[data-tab=console]').click()");
-      const tutorialPaths = {knitscript:'/tutorial.html', 'vega-lite':'/vega-guide.html', idyll:'/idyll-tutorial.html', penrose:'/penrose-tutorial.html'};
-      const tutorialTitles = {knitscript:'KnitScript tutorial', 'vega-lite':'Vega-Lite tutorial', idyll:'Idyll tutorial', penrose:'Penrose tutorial'};
+      const tutorialPaths = {'vega-lite':'/vega-guide.html', idyll:'/idyll-tutorial.html', penrose:'/penrose-tutorial.html'};
+      const tutorialTitles = {'vega-lite':'Vega-Lite tutorial', idyll:'Idyll tutorial', penrose:'Penrose tutorial'};
       await evaluate("document.querySelector('[data-documentation-view=tutorial]').click()");
       await waitFor(`document.querySelector('#tutorialFrame').contentDocument?.title === ${JSON.stringify(tutorialTitles[dsl])}`, `${dsl} tutorial must load in the frame`);
       assert.equal(await evaluate("document.querySelector('#tutorialFrame').getAttribute('src')"), tutorialPaths[dsl]);

@@ -8,13 +8,22 @@ from vega_task import SALES_DATA
 
 ROOT = Path(__file__).resolve().parent
 CHECKER_FILES = json.loads((ROOT / 'programming-checkers/registry.json').read_text())
+_check_current = import_module('programming-checkers').check_task
+_LEGACY_FILES = json.loads((ROOT / 'programming-checkers/legacy/registry.json').read_text())
 LEGACY_IDYLL_TASKS = {'idyll-converter-v1', 'idyll-conditional-v1'}
 
 
-def check_task(task_id, result):
-    if task_id in LEGACY_IDYLL_TASKS or CHECKER_FILES.get(task_id, '').endswith('.cjs'):
+def check_task(task_id, result, *, source=None):
+    if task_id in CHECKER_FILES:
+        return _check_current(task_id, result, source=source, platform=ROOT)
+    # Only offline compatibility adapters use retired rubrics.
+    return check_legacy_task(task_id, result)
+
+
+def check_legacy_task(task_id, result):
+    if task_id in LEGACY_IDYLL_TASKS or _LEGACY_FILES.get(task_id, '').endswith('.cjs'):
         return _check_idyll(result, task_id)
-    module_path = CHECKER_FILES[task_id].removesuffix('.py').replace('/', '.')
+    module_path = _LEGACY_FILES[task_id].removesuffix('.py').replace('/', '.')
     module = import_module(f'programming-checkers.{module_path}')
     return module.check(result, task_id)
 

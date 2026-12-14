@@ -59,7 +59,7 @@ class CatalogCheckTests(unittest.TestCase):
         for task, result in self.vega.items():
             with self.subTest(task=task):
                 self.assertTrue(result['ok'], result)
-                self.assertTrue(check_vega(result, task)['passed'], check_vega(result, task))
+                self.assertTrue(check_vega(result, task, source=json.dumps(VEGA_SPECS[task]))['passed'], check_vega(result, task, source=json.dumps(VEGA_SPECS[task])))
 
     def test_wrong_knit_width_rows_beds_and_carrier_patterns_fail(self):
         for task in KNIT_SOURCES:
@@ -87,35 +87,35 @@ class CatalogCheckTests(unittest.TestCase):
                         spec['mark'] = 'text'
                     else:
                         spec.pop('title')
-                    self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task)['passed'])
+                    self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task, source=json.dumps(spec))['passed'])
 
     def test_wrong_filter_and_aggregation_fail(self):
         spec = copy.deepcopy(VEGA_SPECS['vega-lite-bar-v1'])
         spec['encoding']['y']['aggregate'] = 'mean'
-        self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1')['passed'])
+        self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1', source=json.dumps(spec))['passed'])
         for task in ['vega-lite-line-v1', 'vega-lite-scatter-v1']:
             spec = copy.deepcopy(VEGA_SPECS[task])
             spec['transform'] = [transform for transform in spec['transform'] if 'filter' not in transform]
-            self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task)['passed'])
+            self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task, source=json.dumps(spec))['passed'])
 
     def test_invisible_or_identically_colored_marks_fail(self):
         for task in ['vega-lite-line-v1', 'vega-lite-scatter-v1']:
             spec = copy.deepcopy(VEGA_SPECS[task])
             spec['encoding']['color']['scale'] = {'range': ['red']}
-            self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task)['passed'])
+            self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), task, source=json.dumps(spec))['passed'])
         spec = copy.deepcopy(VEGA_SPECS['vega-lite-scatter-v1'])
         spec['mark'] = {'type': 'point', 'size': 0}
-        self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-scatter-v1')['passed'])
+        self.assertFalse(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-scatter-v1', source=json.dumps(spec))['passed'])
 
     def test_horizontal_bars_and_precomputed_aggregation_are_valid(self):
         spec = copy.deepcopy(VEGA_SPECS['vega-lite-bar-v1'])
         spec['encoding']['x'], spec['encoding']['y'] = spec['encoding']['y'], spec['encoding']['x']
-        self.assertTrue(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1')['passed'])
+        self.assertTrue(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1', source=json.dumps(spec))['passed'])
         spec = copy.deepcopy(VEGA_SPECS['vega-lite-bar-v1'])
         spec['transform'] = [{'aggregate': [{'op': 'sum', 'field': 'sales', 'as': 'total'}], 'groupby': ['category']}]
         spec['encoding']['y'].pop('aggregate')
         spec['encoding']['y']['field'] = 'total'
-        self.assertTrue(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1')['passed'])
+        self.assertTrue(check_vega(evaluate_vega_runtime(json.dumps(spec)), 'vega-lite-bar-v1', source=json.dumps(spec))['passed'])
 
 
 if __name__ == '__main__':

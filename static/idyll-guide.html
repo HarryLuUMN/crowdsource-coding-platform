@@ -84,7 +84,7 @@ Level: [Display value:level /]
       </section>
       <section id="data-views">
         <h2>Data and linked views</h2>
-        <p>Levels 2 and 3 provide a fixed local sales dataset with month, category, and sales fields. Copy the supplied article from Task Description; you only need to add interaction code. Load the data using exactly this declaration:</p>
+        <p>The sales story uses a fixed local dataset with month, category, and sales fields. Load it with this declaration:</p>
         <pre><code>[data name:"sales" source:"sales-data.json" /]</code></pre>
         <p>Use array expressions to derive new views of the data. <code>filter</code> keeps matching rows, <code>map</code> creates a value for each row, and <code>reduce</code> combines rows. Arrow callbacks use a local parameter such as <code>row =&gt; row.sales &gt;= minimum</code>. These expressions update when referenced controls change.</p>
         <pre><code>[data name:"sales" source:"sales-data.json" /]
@@ -100,7 +100,7 @@ Level: [Display value:level /]
         <p>Bind Select to a mutable variable just like Range. Combine conditions with <code>&amp;&amp;</code> and <code>||</code>. A filter compares each row's category and sales with the current control values.</p>
         <h3>Totals, means, and empty results</h3>
         <p><code>matches.length</code> gives the row count. <code>matches.reduce((sum, row) =&gt; sum + row.sales, 0)</code> gives the total. Guard division when calculating an average: <code>count ? total / count : '—'</code>. A conditional message can explain why no rows are shown.</p>
-        <p>For the explorer's summaries, identify Display components with <code>role:"count"</code>, <code>role:"total"</code>, and <code>role:"average"</code>. Use <code>format:".0f"</code> for integer counts or <code>format:".2f"</code> for a mean. Pass an empty array to Table and Chart when nothing matches.</p>
+        <p>Use <code>Display</code> to show a calculated value. Use <code>format:".0f"</code> for whole numbers or <code>format:".2f"</code> for two decimal places.</p>
         <h3>Chart properties</h3>
         <ul>
           <li><code>data</code>: the rows to render; <code>type</code>: <code>"point"</code> or <code>"line"</code>.</li>
@@ -109,7 +109,7 @@ Level: [Display value:level /]
           <li><code>reference</code>: a separate array of objects with month and sales values, rendered as a reference line.</li>
           <li><code>highlight</code>: an array of data rows to mark as highlighted observations.</li>
         </ul>
-        <p>Use empty arrays when reference or highlight layers are not needed. The Level 3 starter already supplies helper expressions for the selected category, monthly averages, and threshold highlights. Reuse those helpers when mapping each stage to the chart; you do not need to implement the monthly average calculation.</p>
+        <p>Use an empty array for a highlight layer with no matching rows. A chart can keep its full line while highlighting just a few observations.</p>
       </section>
       <section id="scrolling">
         <h2>Scroll-driven articles</h2>
@@ -128,14 +128,14 @@ Paste the second supplied section here.
 Current section: [Display value:page /]
 [/Pinned]
 [/Scroller]</code></pre>
-        <p>The Level 3 starter already includes all four Step sections, one Pinned block, controls, the stage display, and the shared Chart. Keep that supplied structure and complete only the five derived expressions named in Task Description.</p>
+        <p>For the sales story, build three Step sections with indices 0, 1, and 2. Put the chart and controls together in one Pinned block.</p>
         <p>The active step changes when a section's top crosses 40% of the preview viewport, including while scrolling upward. Build derived expressions that map this step and the current controls to the chart's data, focus, reference, and highlight properties. Changing one control should not reset the other control or the current step.</p>
-        <p>Identify the stage display with <code>role:"stage"</code> and compute the stage name from the bound step. Use the exact stage names listed in Task Description.</p>
+        <p>Use a Display to show the current section name. Make sure it changes when the reader scrolls back to an earlier section.</p>
       </section>
       <section id="workflow">
         <h2>Running and checking your article</h2>
         <ol>
-          <li>Copy the supplied article or starter into the editor, complete the required interactions, and choose <strong>Run</strong>.</li>
+          <li>Copy the supplied article text into the editor, complete the required interactions, and choose <strong>Run</strong>.</li>
           <li>Read <strong>Console output</strong> for compiler or execution errors.</li>
           <li>Open <strong>Compiled Article</strong> and change the inputs. Confirm displayed calculations and messages update correctly, including at the endpoints.</li>
           <li>Open <strong>Checks</strong> to review each requirement. Revise and run again as needed.</li>

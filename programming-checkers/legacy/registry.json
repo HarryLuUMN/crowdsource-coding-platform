@@ -1,0 +1,12 @@
+{
+  "knitscript-plain-v1": "legacy/knitscript_task1_checker.py",
+  "knitscript-ribbed-v1": "legacy/knitscript_task2_checker.py",
+  "knitscript-striped-v1": "legacy/knitscript_task3_checker.py",
+  "vega-lite-line-v1": "legacy/vegalite_task2_checker.py",
+  "vega-lite-scatter-v1": "legacy/vegalite_task3_checker.py",
+  "idyll-calculator-v1": "legacy/idyll_task1_checker.cjs",
+  "idyll-explorer-v2": "legacy/idyll_task2_checker.cjs",
+  "idyll-story-v2": "legacy/idyll_task3_checker.cjs",
+  "penrose-overlap-v1": "legacy/penrose_task2_checker.py",
+  "penrose-points-v1": "legacy/penrose_task3_checker.py"
+}

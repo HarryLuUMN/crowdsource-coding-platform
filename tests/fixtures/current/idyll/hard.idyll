@@ -1,0 +1,45 @@
+[data name:"sales" source:"sales-data.json" /]
+[var name:"step" value:0 /]
+[var name:"category" value:"Books" /]
+[var name:"threshold" value:150 /]
+[derived name:"chartData" value:`step === 0 ? sales : sales.filter(row => row.category === category)` /]
+[derived name:"highlighted" value:`step === 2 ? chartData.filter(row => row.sales > threshold) : []` /]
+[derived name:"stageName" value:`step === 0 ? "Overview" : step === 1 ? "Focus" : "Threshold"` /]
+[derived name:"highlightedTotal" value:`highlighted.reduce((sum, row) => sum + row.sales, 0)` /]
+
+# Looking at Sales in Three Ways
+
+Scroll through the sections to explore the same sales data from different perspectives.
+
+[Scroller step:step]
+[Step index:0]
+## 1. Overview
+
+Begin with monthly sales across all three product categories. This view provides the context for the comparisons that follow.
+[/Step]
+[Step index:1]
+## 2. Focus
+
+Choose one category to inspect its monthly sales. Comparing its observations helps reveal how sales vary over time.
+[/Step]
+[Step index:2]
+## 3. Threshold
+
+Which observations exceed your chosen threshold? Highlight those observations while keeping the category's other records visible. The highlighted count and total summarize those observations.
+[/Step]
+[Pinned]
+Category: [Select value:category options:`["Books", "Games", "Music"]` /]
+Sales threshold: [Range value:threshold min:0 max:500 step:10 /]
+[Display value:threshold format:".0f" /]
+Current stage: [Display value:stageName /]
+[Chart data:chartData type:"line" x:"month" y:"sales" color:"category" highlight:highlighted /]
+
+[Conditional if:`step === 2`]
+Highlighted observations: [Display value:`highlighted.length` format:".0f" /]
+Highlighted sales total: [Display value:highlightedTotal format:".0f" /]
+[Conditional if:`highlighted.length === 0`]
+No sales exceed the threshold.
+[/Conditional]
+[/Conditional]
+[/Pinned]
+[/Scroller]

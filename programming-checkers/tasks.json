@@ -1,0 +1,11 @@
+{
+  "task_book": "https://docs.google.com/document/d/18CcF2D1bLW4AxdWLbvx-OyqJB1OsnZ_6Ude9FIwidew",
+  "tasks": [
+    {"id": "vega-lite-bar-v1", "dsl": "vegalite", "difficulty": "easy", "title": "Category Sales Bar Chart"},
+    {"id": "vega-lite-linked-sales-v1", "dsl": "vegalite", "difficulty": "hard", "title": "Build a Linked Sales Explorer"},
+    {"id": "penrose-nested-v1", "dsl": "penrose", "difficulty": "easy", "title": "Nested Sets"},
+    {"id": "penrose-regions-v1", "dsl": "penrose", "difficulty": "hard", "title": "Model a Region Diagram"},
+    {"id": "idyll-calculator-v2", "dsl": "idyll", "difficulty": "easy", "title": "Quantity and Price Calculator"},
+    {"id": "idyll-scroll-story-v1", "dsl": "idyll", "difficulty": "hard", "title": "Build a Scroll-Driven Sales Story"}
+  ]
+}

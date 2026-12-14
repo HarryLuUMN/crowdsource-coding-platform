@@ -77,34 +77,42 @@ async function main() {
     const assertTaskSet = async (dsl, firstTask) => {
       assert.equal(await evaluate("document.querySelector('#languageSelect').value"), dsl);
       assert.equal(await evaluate("document.querySelector('#languageSelect').disabled"), true, "DSL path locks language even locally");
-      assert.equal(await evaluate("document.querySelector('#taskSelect').options.length"), 3);
+      assert.equal(await evaluate("document.querySelector('#taskSelect').options.length"), 2);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#taskProgress li span:last-child')].map(label => label.textContent)"), ["Task 1 · Easy", "Task 2 · Hard"]);
       assert.equal(await evaluate("document.querySelector('#taskSelect').value"), firstTask);
+      assert.equal(await evaluate("document.querySelector('#taskDescription').innerText.trim()"), await evaluate("selectedTask.description"), "Participant sees the current task text");
+      assert.equal(await evaluate("document.querySelector('#taskArticle').hidden"), dsl !== "idyll");
+      if (dsl === "idyll") {
+        assert.match(await evaluate("document.querySelector('#taskArticleText').textContent"), /## Set the Unit Price/);
+      }
       assert.equal(await evaluate("document.querySelector('#taskSelect').disabled"), false);
       assert.equal(await evaluate("document.querySelector('#submitButton').hidden"), false, "Catalog tasks support checked submission");
-      assert.equal(await evaluate("document.querySelector('#taskSelect').options[1].disabled && document.querySelector('#taskSelect').options[2].disabled"), true, "Later tasks stay locked");
+      assert.equal(await evaluate("document.querySelector('#taskSelect').options[1].disabled"), true, "Hard task stays locked");
     };
-    await navigate(`${base}/knitscript${parameters}`);
+    await navigate(`${base}/${parameters}`);
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
-    await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent === 'swatch.ks' && !document.querySelector('#runButton').disabled)", "Onboarding did not enter guide");
+    await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent === 'sales.vl.json' && !document.querySelector('#runButton').disabled)", "Onboarding did not enter guide");
     await completeTour();
-    await waitFor("document.querySelector('#fileName').textContent === 'swatch.ks' && !document.querySelector('#runButton').disabled", "Onboarding did not enter formal task");
-    await assertTaskSet("knitscript", "knitscript-plain-v1");
-    for (const [dsl, firstTask] of [["vega-lite", "vega-lite-bar-v1"], ["idyll", "idyll-calculator-v1"], ["penrose", "penrose-nested-v1"]]) {
+    await waitFor("document.querySelector('#fileName').textContent === 'sales.vl.json' && !document.querySelector('#runButton').disabled", "Onboarding did not enter formal task");
+    await assertTaskSet("vega-lite", "vega-lite-bar-v1");
+    await navigate(`${base}/index.html${parameters}`);
+    await assertTaskSet("vega-lite", "vega-lite-bar-v1");
+    for (const [dsl, firstTask] of [["vega-lite", "vega-lite-bar-v1"], ["idyll", "idyll-calculator-v2"], ["penrose", "penrose-nested-v1"]]) {
       await navigate(`${base}/${dsl}/${parameters}&task=stockinette-swatch-v1`);
       await assertTaskSet(dsl, firstTask);
       assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), "", "New task begins with empty source");
     }
-    await navigate(`${base}/idyll${parameters}&task=penrose-points-v1`);
-    await assertTaskSet("idyll", "idyll-calculator-v1");
+    await navigate(`${base}/idyll${parameters}&task=penrose-regions-v1`);
+    await assertTaskSet("idyll", "idyll-calculator-v2");
     const draft = '[var name:"quantity" value:2 /]\n[Display value:quantity /]';
     await enterSource(draft);
-    await evaluate("document.querySelector('#taskSelect').value='idyll-explorer-v2'; document.querySelector('#taskSelect').dispatchEvent(new Event('change',{bubbles:true}));");
-    assert.equal(await evaluate("document.querySelector('#taskSelect').value"), "idyll-calculator-v1", "Task selector rejects skipping");
+    await evaluate("document.querySelector('#taskSelect').value='idyll-scroll-story-v1'; document.querySelector('#taskSelect').dispatchEvent(new Event('change',{bubbles:true}));");
+    assert.equal(await evaluate("document.querySelector('#taskSelect').value"), "idyll-calculator-v2", "Task selector rejects skipping");
     await evaluate("flushEvents()");
     await delay(500);
-    await navigate(`${base}/idyll${parameters}&task=idyll-story-v2`);
-    await waitFor("document.querySelector('#taskSelect').value==='idyll-calculator-v1' && !document.querySelector('#runButton').disabled", "Direct URL did not restore current unlocked task");
+    await navigate(`${base}/idyll${parameters}&task=idyll-scroll-story-v1`);
+    await waitFor("document.querySelector('#taskSelect').value==='idyll-calculator-v2' && !document.querySelector('#runButton').disabled", "Direct URL did not restore current unlocked task");
     assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), draft, "Current task draft survives skip rejection and reload");
     for (const [key, value] of [["PROLIFIC_PID", "path-smoke-user"], ["STUDY_ID", "path-smoke-study"], ["SESSION_ID", "path-smoke-session"]]) {
       assert.equal(await evaluate(`new URL(location.href).searchParams.get(${JSON.stringify(key)})`), value);
@@ -121,7 +129,7 @@ async function main() {
     await evaluate("document.querySelector('#runButton').click()");
     await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", "Penrose path did not render diagram", 25000);
     assert.equal(await evaluate("document.querySelector('#visualizationOutput iframe').getAttribute('sandbox')"), "", "Penrose SVG remains script-free");
-    console.log("DSL paths: four task sets, onboarding, language locks, sequential locks/draft restoration, URL identity, Vega aggregation and Penrose rendering passed.");
+    console.log("DSL paths: three task sets, onboarding, language locks, sequential locks/draft restoration, URL identity, Vega aggregation and Penrose rendering passed.");
   } finally {
     socket?.close();
     browser.kill();

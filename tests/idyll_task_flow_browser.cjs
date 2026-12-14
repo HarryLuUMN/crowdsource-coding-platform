@@ -68,13 +68,6 @@ async function main() {
     };
     const participant = `idyll-task-flow-${Date.now()}`;
     const url = `${base}/idyll?preview=1&PROLIFIC_PID=${participant}&STUDY_ID=intro-study&SESSION_ID=intro-session`;
-    const requests = [];
-    socket.addEventListener("message", event => {
-      const message = JSON.parse(event.data);
-      if (message.method === "Network.requestWillBeSent") requests.push(message.params.request);
-    });
-    await send("Network.enable", {}, sessionId);
-    const mutations = () => requests.filter(request => /\/api\/(sessions(?:\/end)?|events|run|submit)$/.test(new URL(request.url).pathname));
     const navigate = async url => {
       await send("Page.navigate", {url}, sessionId);
       await waitFor("document.readyState==='complete' && !!document.querySelector('#sourceEditor') && !!window.StudioOnboarding", "Page did not load");
@@ -82,15 +75,6 @@ async function main() {
     const enterPractice = async () => {
       await waitFor("!document.querySelector('#submitButton').disabled", "Practice controls unavailable");
       await evaluate("document.querySelector('#sourceEditor').value='print(\"Hello, coding platform!\")'; document.querySelector('#sourceEditor').dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'})); document.querySelector('#submitButton').click()");
-    };
-    const next = async () => {
-      await evaluate("document.querySelector('.introjs-nextbutton').click()");
-      await delay(200);
-    };
-    const screenshot = async name => {
-      await delay(300);
-      const shot = await send('Page.captureScreenshot', {format:'png',captureBeyondViewport:false}, sessionId);
-      fs.writeFileSync(`/tmp/intro-${name}.png`, Buffer.from(shot.data,'base64'));
     };
     const enterSource = async source => {
       await evaluate(`document.querySelector('#sourceEditor').value=${JSON.stringify(source)}; document.querySelector('#sourceEditor').dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}))`);
@@ -104,23 +88,14 @@ async function main() {
     await enterPractice();
     await waitFor("!!document.querySelector('.introjs-tooltip')", "Formal onboarding must open");
     await completeTour();
-    await readyFor('idyll-calculator-v1');
-    assert.equal(await evaluate("document.querySelectorAll('#taskDescription h2').length"), 1);
-    assert.equal(await evaluate("document.querySelectorAll('#taskDescription li').length"), 3);
+    await readyFor('idyll-calculator-v2');
     await evaluate('renderTaskDescription(\'## Test\\n\\n- `<img src=x onerror=alert(1)>`\\n\\n<script>alert(1)</script>\')');
     assert.equal(await evaluate("document.querySelectorAll('#taskDescription img, #taskDescription script').length"), 0, 'Description formatting must treat HTML as text');
     assert.equal(await evaluate("document.querySelector('#taskDescription code').textContent"), '<img src=x onerror=alert(1)>');
     await evaluate('renderTaskDescription(selectedTask.description)');
-    const legacy = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/structured_solutions.json'), 'utf8'));
-    const advanced = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/idyll_advanced_solutions.json'), 'utf8'));
-    await enterSource(legacy['idyll-calculator-v1']);
-    await clickSubmit();
-    await readyFor('idyll-explorer-v2');
-    for (const task of ['idyll-explorer-v2', 'idyll-story-v2']) {
+    for (const [task, fixture, criteria] of [["idyll-calculator-v2", "easy", 5], ["idyll-scroll-story-v1", "hard", 8]]) {
       await readyFor(task);
-      assert.equal(await evaluate("document.querySelectorAll('#taskDescription h2').length"), 3);
-      assert.ok(await evaluate("document.querySelectorAll('#taskDescription li').length >= 7"));
-      assert.ok(await evaluate("document.querySelectorAll('#taskDescription code').length > 0"));
+      assert.ok(await evaluate("document.querySelector('#taskDescription').textContent.includes(selectedTask.description.split('\\n')[0])"));
       assert.equal(await evaluate("document.querySelector('.task-guide').scrollWidth <= document.querySelector('.task-guide').clientWidth + 1"), true, 'Task requirements must wrap within the panel');
       assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), '', 'Replacement tasks must start with an empty editor');
       assert.equal(await evaluate("document.querySelector('#taskArticle').hidden"), false);
@@ -129,28 +104,19 @@ async function main() {
       await waitFor("window.copiedTaskArticle === selectedTask.article", "Copy article must copy only the supplied Markdown");
       await evaluate("document.querySelector('#taskArticle').scrollIntoView({block:'start'})");
       assert.equal(await evaluate("(() => {const guide=document.querySelector('.task-guide').getBoundingClientRect(),button=document.querySelector('#copyTaskArticle').getBoundingClientRect();return button.top >= guide.top && button.bottom <= guide.bottom;})()"), true, 'Copy article must be reachable and visible in the scrollable task panel');
-      await screenshot(`article-${task}`);
-      if (task === 'idyll-story-v2') {
-        const starter = await evaluate('window.copiedTaskArticle');
-        assert.match(starter, /\[Scroller step:stage\]/);
-        assert.equal((starter.match(/\[Step index:/g) || []).length, 4);
-        await enterSource(starter);
-        await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
-        await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", 'Copied story starter must compile and render', 30000);
-        assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case').length"), 6);
-        assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case.passed').length"), 2, 'Starter must retain the scaffold and overview while requiring the remaining interactions');
-      }
-      await enterSource(advanced[task]);
+      const prose = await evaluate('window.copiedTaskArticle');
+      assert.ok(prose.startsWith("# "));
+      assert.doesNotMatch(prose, /\[(Scroller|Step|Pinned|Chart|Select|Range|var|derived|data)\b/);
+      await enterSource(fs.readFileSync(path.join(__dirname, "fixtures/current/idyll", fixture + ".idyll"), "utf8"));
       await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
       await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", `${task} Run must create the article preview`, 30000);
       assert.equal(await evaluate("activeTab"), 'visualization', 'Run must retain Compiled Article');
       assert.equal(await evaluate("[...document.querySelectorAll('#testOutput .test-case')].every(node => node.classList.contains('passed')) && document.querySelectorAll('#testOutput .test-case').length > 0"), true, `${task} reference solution must pass Checks`);
-      await screenshot(`compiled-${task}`);
+      assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case.passed').length"), criteria);
       await clickSubmit();
-      if (task === 'idyll-explorer-v2') await readyFor('idyll-story-v2');
-      else await waitFor("taskProgress?.completed && document.querySelectorAll('#taskProgress .task-step.passed').length === 3", "Final passing submission must complete the three-level study", 30000);
     }
-    console.log('Idyll task flow: Python practice, Level 1, copyable articles, advanced Run/Checks, sequential submission, and completion passed.');
+    await waitFor("taskProgress?.completed && document.querySelectorAll('#taskProgress .task-step.passed').length === 2", "Both study tasks must be complete", 30000);
+    console.log('Idyll practice, copyable prose, empty editors, passing checks, sequential submission and completion passed.');
   } finally {
     socket?.close();
     browser.kill();

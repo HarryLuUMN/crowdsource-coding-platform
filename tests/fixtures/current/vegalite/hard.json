@@ -1,0 +1,163 @@
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Explore monthly sales",
+  "description": "Adjust the minimum-sales slider. Drag horizontally on the scatterplot to select months; double-click the scatterplot to clear the selection.",
+  "data": {
+    "url": "/sales-data.json"
+  },
+  "params": [
+    {
+      "name": "threshold",
+      "value": 120,
+      "bind": {
+        "input": "range",
+        "min": 0,
+        "max": 250,
+        "step": 10,
+        "name": "Minimum sales: "
+      }
+    }
+  ],
+  "transform": [
+    {
+      "calculate": "utcmonth(toDate(datum.month)) + 1",
+      "as": "month_number"
+    },
+    {
+      "filter": "datum.sales >= threshold"
+    }
+  ],
+  "vconcat": [
+    {
+      "name": "sales_scatter",
+      "title": "Monthly sales \u2014 drag to select months",
+      "width": 640,
+      "height": 280,
+      "params": [
+        {
+          "name": "months",
+          "select": {
+            "type": "interval",
+            "encodings": [
+              "x"
+            ],
+            "clear": "dblclick"
+          }
+        }
+      ],
+      "mark": {
+        "type": "point",
+        "filled": true,
+        "size": 90
+      },
+      "encoding": {
+        "x": {
+          "field": "month_number",
+          "type": "quantitative",
+          "title": "Month number",
+          "scale": {
+            "domain": [
+              1,
+              6
+            ],
+            "nice": false
+          },
+          "axis": {
+            "tickMinStep": 1
+          }
+        },
+        "y": {
+          "field": "sales",
+          "type": "quantitative",
+          "title": "Sales",
+          "scale": {
+            "domain": [
+              0,
+              250
+            ],
+            "nice": false
+          }
+        },
+        "color": {
+          "field": "category",
+          "type": "nominal",
+          "title": "Category"
+        },
+        "opacity": {
+          "condition": {
+            "param": "months",
+            "value": 0.95
+          },
+          "value": 0.2
+        },
+        "tooltip": [
+          {
+            "field": "category",
+            "type": "nominal",
+            "title": "Category"
+          },
+          {
+            "field": "month_number",
+            "type": "quantitative",
+            "title": "Month"
+          },
+          {
+            "field": "sales",
+            "type": "quantitative",
+            "title": "Sales"
+          }
+        ]
+      }
+    },
+    {
+      "name": "category_totals",
+      "title": "Category totals for the current selection",
+      "width": 640,
+      "height": 220,
+      "transform": [
+        {
+          "filter": {
+            "param": "months"
+          }
+        }
+      ],
+      "mark": "bar",
+      "encoding": {
+        "x": {
+          "field": "category",
+          "type": "nominal",
+          "title": "Category"
+        },
+        "y": {
+          "aggregate": "sum",
+          "field": "sales",
+          "type": "quantitative",
+          "title": "Total sales"
+        },
+        "color": {
+          "field": "category",
+          "type": "nominal",
+          "title": "Category"
+        },
+        "tooltip": [
+          {
+            "field": "category",
+            "type": "nominal",
+            "title": "Category"
+          },
+          {
+            "aggregate": "sum",
+            "field": "sales",
+            "type": "quantitative",
+            "title": "Total sales"
+          }
+        ]
+      }
+    }
+  ],
+  "resolve": {
+    "scale": {
+      "color": "shared"
+    }
+  }
+}

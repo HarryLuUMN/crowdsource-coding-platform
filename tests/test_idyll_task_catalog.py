@@ -6,7 +6,7 @@ from urllib.request import urlopen
 
 import server
 from dsl_runtime import evaluate_runtime
-from study_tasks import DSL_TASK_CATALOG, IDYLL_STORY_ARTICLE
+from study_tasks import DSL_TASK_CATALOG
 from tests import test_server_api
 from vega_task import SALES_DATA
 
@@ -14,36 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IdyllTaskCatalogTests(unittest.TestCase):
-    def test_new_tasks_keep_level_one_and_version_the_replacements(self):
-        tasks = DSL_TASK_CATALOG['idyll']['tasks']
-        self.assertEqual(['idyll-calculator-v1', 'idyll-explorer-v2', 'idyll-story-v2'], [task['id'] for task in tasks])
-        for task in tasks:
+    def test_copyable_prose_matches_the_current_sections_without_solution_code(self):
+        easy, hard = DSL_TASK_CATALOG['idyll']['tasks']
+        self.assertEqual('idyll-calculator-v2', easy['id'])
+        self.assertEqual('idyll-scroll-story-v1', hard['id'])
+        self.assertIn('## Set the Unit Price', easy['article'])
+        self.assertIn('## 3. Threshold', hard['article'])
+        self.assertIn('sales-data.json', hard['description'])
+        for task in (easy, hard):
             self.assertTrue(task['article'].startswith('# '))
-            self.assertIn('Copy', task['description'])
-        for task in tasks[1:]:
-            self.assertGreaterEqual(task['article'].count('\n## '), 4)
-            self.assertIn('sales-data.json', task['description'])
-        self.assertNotIn('[derived', tasks[1]['article'])
-
-    def test_story_starter_is_runnable_but_requires_interaction_work(self):
-        status, result = server.evaluate_source(IDYLL_STORY_ARTICLE, 'idyll-story-v2')
-        self.assertEqual(200, status)
-        self.assertTrue(result['ok'], result)
-        self.assertFalse(result['check']['passed'])
-        checks = {test['id']: test['passed'] for test in result['check']['tests']}
-        self.assertEqual({'scaffold': True, 'stage-display': False, 'overview': True,
-                          'focus': False, 'average': False, 'threshold': False}, checks)
-
-    def test_story_example_completes_only_five_supplied_bindings(self):
-        solutions = json.loads((ROOT / 'tests/fixtures/idyll_advanced_solutions.json').read_text())
-        starter_lines = IDYLL_STORY_ARTICLE.splitlines()
-        answer_lines = solutions['idyll-story-v2'].splitlines()
-        self.assertEqual(len(starter_lines), len(answer_lines))
-        changed = [(before, after) for before, after in zip(starter_lines, answer_lines) if before != after]
-        self.assertEqual(5, len(changed))
-        for name, (before, after) in zip(['chartRows', 'reference', 'highlighted', 'focus', 'stageName'], changed):
-            self.assertTrue(before.startswith(f'[derived name:"{name}" '))
-            self.assertTrue(after.startswith(f'[derived name:"{name}" '))
+            self.assertEqual(3, task['article'].count('\n## '))
+            self.assertNotIn('[', task['article'])
+            status, result = server.evaluate_source(task['article'], task['id'])
+            self.assertEqual(200, status)
+            self.assertTrue(result['ok'], result)
+            self.assertFalse(result['check']['passed'])
 
     def test_compiler_accepts_only_the_supplied_synchronous_dataset(self):
         declarations = [
@@ -84,14 +69,14 @@ class IdyllTaskCatalogApiTests(unittest.TestCase):
 
     def test_advanced_task_evaluation_uses_new_rubrics(self):
         source = '[data name:"sales" source:"sales-data.json" /]\n[Table data:sales /]'
-        for task in ['idyll-explorer-v2', 'idyll-story-v2']:
+        for task in ['idyll-calculator-v2', 'idyll-scroll-story-v1']:
             with self.subTest(task=task):
                 status, result = server.evaluate_source(source, task)
                 self.assertEqual(200, status)
                 self.assertTrue(result['ok'], result)
                 self.assertFalse(result['check']['passed'])
                 self.assertEqual(task, result['check']['task_id'])
-                self.assertIn('scaffold' if task == 'idyll-story-v2' else 'controls',
+                self.assertIn('layout' if task == 'idyll-scroll-story-v1' else 'controls',
                               [test['id'] for test in result['check']['tests']])
 
 

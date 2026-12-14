@@ -28,14 +28,17 @@
   <p>Add a title and descriptive axis titles where requested. A color encoding can distinguish categories; a tooltip encoding can reveal values under the pointer. Consult Documentation for the properties and syntax.</p>
   <h2>4. Distinguish observations from totals</h2>
   <p>A category can occur in several monthly rows. A task asking for total sales by category requires summing those rows, for example using <code>"aggregate": "sum"</code> on the sales encoding. A task asking for individual observations should retain those observations. Follow the current task's requirements for aggregation and transformations; restrictions differ between study tasks and the legacy sales task.</p>
-  <h2>5. Check and refine</h2>
+  <h2>5. Link two views</h2>
+  <p>Use <code>vconcat</code> or <code>hconcat</code> to combine two charts. A filter above the two views affects both. A filter inside one view affects only that chart. Apply row filters before adding up the values for a bar.</p>
+  <p>A range input can set a numeric parameter. An interval selection on the x-axis lets a reader drag across months. To retain surrounding points, change their opacity when they fall outside the selection. Look up parameters, interval selections and conditions in Documentation.</p>
+  <h2>6. Check and refine</h2>
   <ol>
     <li>Use Run and read Console output for JSON or evaluation errors.</li>
     <li>Inspect Visualization: verify fields, mark type, axes, title, and any requested interactions.</li>
     <li>Review Checks and revise each failing requirement.</li>
     <li>Run again, then Submit when the current task passes.</li>
   </ol>
-  <p>The study tasks use single-view charts and the supplied data. Build the chart described by your current task rather than copying the demonstration unchanged.</p>
+  <p>For a linked view, try changing the slider while a range is selected. Check what happens when you clear the selection or no rows match.</p>
 </main>
 </body>
 </html>

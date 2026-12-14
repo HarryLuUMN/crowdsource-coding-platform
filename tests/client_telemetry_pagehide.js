@@ -80,6 +80,7 @@ const context = {
   setInterval() {},
   setTimeout() {},
   window: {
+    DSL_TASK_CATALOG: { "vega-lite": { tasks: [{ id: "vega-lite-bar-v1", difficulty: "easy" }] } },
     innerWidth: 1280,
     innerHeight: 720,
     location: { search: "", pathname: "/", assign() {} },
@@ -149,7 +150,7 @@ async function run() {
   storedValues.set(sourceKey, "in-progress source");
   storedValues.set(outboxKey, JSON.stringify({
     version: 1,
-    task_id: "stockinette-swatch-v1",
+    task_id: "vega-lite-bar-v1",
     session_id: "active-session",
     pending_events: [],
   }));

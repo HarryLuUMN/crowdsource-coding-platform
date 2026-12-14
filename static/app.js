@@ -3,11 +3,15 @@ const forceOnboarding = queryParameters.get("onboarding") === "1";
 const languageTasks = { knitscript: "stockinette-swatch-v1", "vega-lite": "vega-lite-sales-v1", idyll: "idyll-playground-v1", penrose: "penrose-playground-v1" };
 const requestedTask = queryParameters.get("task");
 const taskCatalog = window.DSL_TASK_CATALOG || {};
-const pathLanguage = window.location.pathname.replace(/^\/|\/$/g, "");
+const route = window.location.pathname.replace(/^\/|\/$/g, "");
+const legacyLanguage = Object.keys(languageTasks).find(key => languageTasks[key] === requestedTask);
+const pathLanguage = (route === "" || route === "index.html") && !legacyLanguage
+  ? Object.keys(taskCatalog).find(key => taskCatalog[key].tasks.some(task => task.id === requestedTask)) || "vega-lite"
+  : route;
 const pathTaskSet = taskCatalog[pathLanguage];
 const selectedTask = pathTaskSet?.tasks.find(task => task.id === requestedTask) || pathTaskSet?.tasks[0];
-const TASK_ID = selectedTask?.id || (Object.values(languageTasks).includes(requestedTask) ? requestedTask : "stockinette-swatch-v1");
-const language = pathTaskSet ? pathLanguage : Object.keys(languageTasks).find(key => languageTasks[key] === TASK_ID);
+const language = pathTaskSet ? pathLanguage : legacyLanguage;
+const TASK_ID = selectedTask?.id || languageTasks[language];
 const runOnlyTask = !selectedTask && (language === "idyll" || language === "penrose");
 let taskProgress = null;
 let finalizationResult = null;
@@ -624,9 +628,11 @@ function renderTaskDescription(description) {
 function setStudyPhase(phase, sourceStorageScope) {
   currentStudyPhase = phase;
   const practice = phase === "practice";
-  taskDescription.classList.toggle("formatted-description", !practice && language === "idyll" && Boolean(selectedTask));
+  clearTimeout(saveTimer);
+  taskDescription.classList.toggle("formatted-description", !practice && Boolean(selectedTask));
   document.querySelector("#howItWorksButton").hidden = false;
   document.querySelector(".task-selectors").hidden = practice;
+  if (language === "knitscript") languageSelect.replaceChildren(new Option("KnitScript", language));
   languageSelect.value = language;
   taskSelect.replaceChildren(...(pathTaskSet ? pathTaskSet.tasks.map(task => {
     const state = taskProgress?.tasks.find(item => item.id === task.id);
@@ -643,14 +649,15 @@ function setStudyPhase(phase, sourceStorageScope) {
     const step = document.createElement("li");
     step.className = `task-step ${status}`;
     step.title = `${task.label} — ${status === "passed" ? "Passed" : status === "current" ? "Current task" : "Locked"}`;
-    step.setAttribute("aria-label", `Level ${index + 1}: ${status}`);
+    const taskName = `Task ${index + 1} · ${task.difficulty === "easy" ? "Easy" : "Hard"}`;
+    step.setAttribute("aria-label", `${taskName}: ${status}`);
     if (status === "current") step.setAttribute("aria-current", "step");
     const dot = document.createElement("span");
     dot.className = "task-step-dot";
     dot.setAttribute("aria-hidden", "true");
     dot.textContent = status === "passed" ? "✓" : "";
     const label = document.createElement("span");
-    label.textContent = `Level ${index + 1}`;
+    label.textContent = taskName;
     step.append(dot, label);
     return step;
   }) : []));
@@ -658,26 +665,32 @@ function setStudyPhase(phase, sourceStorageScope) {
     ? `coding-platform-practice-source:v1:${sourceStorageScope}`
     : `knitscript-studio-source:${TASK_ID}:from-scratch-v1:${sourceStorageScope}`;
   taskPhaseBadge.hidden = !practice;
-  taskDescription.textContent = practice
-    ? "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then open \"Checks\" to check that the test passes. When both are correct, click \"Submit.\""
-    : "Write a KnitScript program that produces a 10-stitch-wide stockinette swatch on the front bed. The swatch should begin with a secure cast-on, transition cleanly into the main fabric, and contain six complete stockinette rows. Keep the fabric within the intended width and avoid operations that alter its basic structure. Run your code to evaluate the result, then submit when all tests pass.";
+  if (practice) {
+    taskDescription.textContent = "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then open \"Checks\" to check that the test passes. When both are correct, click \"Submit.\"";
+  } else if (selectedTask) {
+    renderTaskDescription(selectedTask.description);
+  } else if (language === "knitscript") {
+    taskDescription.textContent = "Write a KnitScript program that produces a 10-stitch-wide stockinette swatch on the front bed. The swatch should begin with a secure cast-on, transition cleanly into the main fabric, and contain six complete stockinette rows. Keep the fabric within the intended width and avoid operations that alter its basic structure. Run your code to evaluate the result, then submit when all tests pass.";
+  }
   document.querySelector(".independent-work-warning").textContent = practice
     ? 'As with all tasks, do not use AI assistants, search engines, external documentation, code generation tools, or help from other people. Use instead the "Documentation" and "Tutorial" tabs on the right.'
     : 'Independent work only. Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation and Tutorial provided in this platform.';
   document.querySelector(".task-guide").scrollTop = 0;
   documentationSearch.value = "";
-  documentationFrame.title = practice ? "Python basics documentation" : "KnitScript documentation";
-  tutorialFrame.title = practice ? "Python practice tutorial" : "KnitScript tutorial";
-  documentationFrame.src = practice ? "/python-guide.html" : "/documentation/";
-  tutorialFrame.src = practice ? "/python-tutorial.html" : "/tutorial.html";
   document.querySelector("#documentationPanel").setAttribute("aria-label", practice ? "Python learning resources" : `${language} learning resources`);
-  fileName.textContent = practice ? "practice.py" : "swatch.ks";
-  editorLanguage.textContent = practice ? "Python" : "KnitScript";
-  editor.setAttribute("aria-label", practice ? "Python practice source code" : "KnitScript source code");
+  if (practice || language === "knitscript") {
+    documentationFrame.title = practice ? "Python basics documentation" : "KnitScript documentation";
+    tutorialFrame.title = practice ? "Python practice tutorial" : "KnitScript tutorial";
+    documentationFrame.src = practice ? "/python-guide.html" : "/documentation/";
+    tutorialFrame.src = practice ? "/python-tutorial.html" : "/tutorial.html";
+    fileName.textContent = practice ? "practice.py" : "swatch.ks";
+    editorLanguage.textContent = practice ? "Python" : "KnitScript";
+    editor.setAttribute("aria-label", practice ? "Python practice source code" : "KnitScript source code");
+  }
   knitoutTab.hidden = practice;
   visualizationTab.hidden = practice;
   if (!practice && isVegaTask) {
-    taskDescription.textContent = "Write a Vega-Lite JSON specification from scratch for an interactive monthly sales trend chart. Use the supplied dataset at /sales-data.json, with fields month (date), category (product group), and sales (number). Show a separate colored line for each category, with month on the horizontal axis and sales on the vertical axis. On hover, show the month, category, and sales. Clicking a category in the legend should highlight it and fade the others. Include a clear chart title and explicit axis titles. Use a single-view chart and the original records without transforms, aggregation, binning, or time-unit conversion. Run to preview the chart and check the requirements; submit when all tests pass.";
+    if (!selectedTask) taskDescription.textContent = "Write a Vega-Lite JSON specification from scratch for an interactive monthly sales trend chart. Use the supplied dataset at /sales-data.json, with fields month (date), category (product group), and sales (number). Show a separate colored line for each category, with month on the horizontal axis and sales on the vertical axis. On hover, show the month, category, and sales. Clicking a category in the legend should highlight it and fade the others. Include a clear chart title and explicit axis titles. Use a single-view chart and the original records without transforms, aggregation, binning, or time-unit conversion. Run to preview the chart and check the requirements; submit when all tests pass.";
     fileName.textContent = "sales.vl.json";
     editorLanguage.textContent = "Vega-Lite";
     editor.setAttribute("aria-label", "Vega-Lite JSON specification");
@@ -688,7 +701,7 @@ function setStudyPhase(phase, sourceStorageScope) {
   }
   if (!practice && isRuntimeTask) {
     const name = language === "idyll" ? "Idyll" : "Penrose";
-    taskDescription.textContent = language === "idyll"
+    if (!selectedTask) taskDescription.textContent = language === "idyll"
       ? "Write an Idyll article from scratch. Run to compile and preview interactive components, variables, and expressions. This runtime preview does not yet include study task checks."
       : "Write a Penrose Substance program from scratch using Set and Point objects and the supplied relationships. Run to compile and lay out the diagram with the fixed Domain and Style. This runtime preview does not yet include study task checks.";
     fileName.textContent = language === "idyll" ? "article.idyll" : "diagram.substance";
@@ -698,10 +711,6 @@ function setStudyPhase(phase, sourceStorageScope) {
     tutorialFrame.title = `${name} tutorial`;
     documentationFrame.src = language === "idyll" ? "/idyll-guide.html" : `/dsl-guide.html#${language}`;
     tutorialFrame.src = `/${language}-tutorial.html`;
-  }
-  if (!practice && selectedTask) {
-    if (language === "idyll") renderTaskDescription(selectedTask.description);
-    else taskDescription.textContent = selectedTask.description;
   }
   const article = !practice ? selectedTask?.article : "";
   document.querySelector("#taskArticle").hidden = !article;
@@ -807,8 +816,10 @@ function showResult(result) {
     : "";
 
   if (isRuntimeTask) {
-    runSummary.textContent = result.ok ? "Compiled — preview below" : `${editorLanguage.textContent} execution failed`;
-    consoleOutput.textContent = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n");
+    runSummary.textContent = result.ok
+      ? check ? `${check.passed_count}/${check.total_count} checks passed` : "Compiled — preview below"
+      : `${editorLanguage.textContent} execution failed`;
+    consoleOutput.textContent = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
     knitoutOutput.textContent = result.svg || (result.ast ? JSON.stringify(result.ast, null, 2) : "");
     visualizationOutput.replaceChildren();
     if (result.ok) {
@@ -830,7 +841,7 @@ function showResult(result) {
 
   if (isVegaTask) {
     runSummary.textContent = result.ok ? (runOnlyTask ? "Compiled — preview below" : `${check?.passed_count || 0}/${check?.total_count || 0} checks passed`) : "Vega-Lite evaluation failed";
-    consoleOutput.textContent = result.error?.message || result.stdout || "";
+    consoleOutput.textContent = result.error?.message || result.stdout || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
     knitoutOutput.textContent = result.spec ? JSON.stringify(result.spec, null, 2) : "";
     visualizationOutput.replaceChildren();
     if (result.ok && result.spec) {
@@ -1003,7 +1014,7 @@ async function executeSource(mode, trigger = "button") {
           window.location.assign(destination.href);
         } else {
           showCompletion({ ...result, completion_url: finalizationResult.completion_url });
-          document.querySelector("#completionTitle").textContent = "All three tasks completed";
+          document.querySelector("#completionTitle").textContent = "Both tasks completed";
         }
       } else {
         showCompletion(result);
@@ -1165,7 +1176,7 @@ async function startStudy(identityMethod) {
           finally { onboardingActive = false; }
         }
         showCompletion({ completion_url: body.completion_url });
-        document.querySelector("#completionTitle").textContent = "All three tasks completed";
+        document.querySelector("#completionTitle").textContent = "Both tasks completed";
         return;
       }
       if (taskProgress.current_task_id !== TASK_ID) {
@@ -1353,7 +1364,10 @@ window.addEventListener("resize", () => {
   }
 });
 
-if (hasProlificParticipant) {
+if (!TASK_ID) {
+  setStudyControlsEnabled(false);
+  taskDescription.textContent = "The task list could not be loaded. Reload the page to try again.";
+} else if (hasProlificParticipant) {
   startStudy("url");
 } else if (previewMode) {
   startStudy("preview");

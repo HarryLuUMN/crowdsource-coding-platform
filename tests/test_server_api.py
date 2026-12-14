@@ -131,7 +131,8 @@ class ServerApiTests(unittest.TestCase):
 
         self.assertEqual(200, html_status)
         self.assertEqual(200, script_status)
-        self.assertIn("Write a KnitScript program", html)
+        self.assertNotIn("Write a KnitScript program", html)
+        self.assertIn('id="taskDescription"', html)
         self.assertIn("Clear editor", html)
         self.assertIn('const STARTER_SOURCE = "";', script)
         self.assertNotIn("TODO: cast on", script)

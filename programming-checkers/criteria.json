@@ -1,0 +1,327 @@
+{
+  "description": "Passable task criteria. Error-only guards are tested separately by integration and regression suites.",
+  "tasks": [
+    {
+      "task_id": "vega-lite-bar-v1",
+      "dsl": "vegalite",
+      "difficulty": "easy",
+      "criteria": [
+        {
+          "id": "compiles",
+          "label": "Chart compiles and executes"
+        },
+        {
+          "id": "supplied-data",
+          "label": "Supplied sales dataset"
+        },
+        {
+          "id": "mark",
+          "label": "Required chart type"
+        },
+        {
+          "id": "data",
+          "label": "Required data and visual encodings"
+        },
+        {
+          "id": "titles",
+          "label": "Chart and axis titles"
+        },
+        {
+          "id": "visible-bars",
+          "label": "Visible category bars"
+        }
+      ]
+    },
+    {
+      "task_id": "vega-lite-linked-sales-v1",
+      "dsl": "vegalite",
+      "difficulty": "hard",
+      "criteria": [
+        {
+          "id": "supplied-data",
+          "label": "Supplied sales dataset"
+        },
+        {
+          "id": "views",
+          "label": "Linked scatterplot and category bars"
+        },
+        {
+          "id": "controls",
+          "label": "Sales slider and horizontal month brush"
+        },
+        {
+          "id": "titles",
+          "label": "Chart and axis titles"
+        },
+        {
+          "id": "brush-target",
+          "label": "Month brush belongs to the scatterplot"
+        },
+        {
+          "id": "records",
+          "label": "Monthly records and threshold filtering"
+        },
+        {
+          "id": "category-colors",
+          "label": "Category colors"
+        },
+        {
+          "id": "context",
+          "label": "Emphasis and retained context"
+        },
+        {
+          "id": "totals",
+          "label": "Totals after both filters"
+        },
+        {
+          "id": "tooltip",
+          "label": "Current total-sales tooltips"
+        },
+        {
+          "id": "persistence",
+          "label": "Brush persistence and clearing"
+        }
+      ]
+    },
+    {
+      "task_id": "penrose-nested-v1",
+      "dsl": "penrose",
+      "difficulty": "easy",
+      "criteria": [
+        {
+          "id": "compiled",
+          "label": "Successful diagram compilation"
+        },
+        {
+          "id": "objects",
+          "label": "Required typed objects"
+        },
+        {
+          "id": "labels",
+          "label": "Labels on all requested objects"
+        },
+        {
+          "id": "Subset-A-B",
+          "label": "Subset(A, B)"
+        },
+        {
+          "id": "Subset-B-C",
+          "label": "Subset(B, C)"
+        },
+        {
+          "id": "object-set",
+          "label": "Exactly the three requested sets"
+        },
+        {
+          "id": "visible-labels",
+          "label": "Nonempty labels"
+        },
+        {
+          "id": "consistent-relations",
+          "label": "All declared relationships agree with the geometry"
+        }
+      ]
+    },
+    {
+      "task_id": "penrose-regions-v1",
+      "dsl": "penrose",
+      "difficulty": "hard",
+      "criteria": [
+        {
+          "id": "compiled",
+          "label": "Successful diagram compilation"
+        },
+        {
+          "id": "objects",
+          "label": "Required typed objects"
+        },
+        {
+          "id": "labels",
+          "label": "Labels on all requested objects"
+        },
+        {
+          "id": "Subset-A-U",
+          "label": "Subset(A, U)"
+        },
+        {
+          "id": "Subset-B-U",
+          "label": "Subset(B, U)"
+        },
+        {
+          "id": "Subset-C-U",
+          "label": "Subset(C, U)"
+        },
+        {
+          "id": "Intersecting-A-B",
+          "label": "Intersecting(A, B)"
+        },
+        {
+          "id": "Intersecting-B-C",
+          "label": "Intersecting(B, C)"
+        },
+        {
+          "id": "Disjoint-A-C",
+          "label": "Disjoint(A, C)"
+        },
+        {
+          "id": "In-p_0-U",
+          "label": "In(p_0, U)"
+        },
+        {
+          "id": "In-p_1-U",
+          "label": "In(p_1, U)"
+        },
+        {
+          "id": "In-p_2-U",
+          "label": "In(p_2, U)"
+        },
+        {
+          "id": "In-p_3-U",
+          "label": "In(p_3, U)"
+        },
+        {
+          "id": "In-p_0-A",
+          "label": "In(p_0, A)"
+        },
+        {
+          "id": "NotIn-p_0-B",
+          "label": "NotIn(p_0, B)"
+        },
+        {
+          "id": "NotIn-p_0-C",
+          "label": "NotIn(p_0, C)"
+        },
+        {
+          "id": "In-p_1-A",
+          "label": "In(p_1, A)"
+        },
+        {
+          "id": "In-p_1-B",
+          "label": "In(p_1, B)"
+        },
+        {
+          "id": "NotIn-p_1-C",
+          "label": "NotIn(p_1, C)"
+        },
+        {
+          "id": "NotIn-p_2-A",
+          "label": "NotIn(p_2, A)"
+        },
+        {
+          "id": "In-p_2-B",
+          "label": "In(p_2, B)"
+        },
+        {
+          "id": "In-p_2-C",
+          "label": "In(p_2, C)"
+        },
+        {
+          "id": "NotIn-p_3-A",
+          "label": "NotIn(p_3, A)"
+        },
+        {
+          "id": "NotIn-p_3-B",
+          "label": "NotIn(p_3, B)"
+        },
+        {
+          "id": "In-p_3-C",
+          "label": "In(p_3, C)"
+        },
+        {
+          "id": "object-set",
+          "label": "Exactly the eight requested objects"
+        },
+        {
+          "id": "visible-labels",
+          "label": "Nonempty labels"
+        },
+        {
+          "id": "consistent-relations",
+          "label": "All declared relationships agree with the geometry"
+        },
+        {
+          "id": "source-evidence",
+          "label": "Source matches the compiled diagram"
+        },
+        {
+          "id": "indexed-points",
+          "label": "Indexed declaration creates all four points"
+        },
+        {
+          "id": "indexed-relations",
+          "label": "Indexed predicates express repeated relationships"
+        },
+        {
+          "id": "where",
+          "label": "A where condition contributes required objects or relationships"
+        }
+      ]
+    },
+    {
+      "task_id": "idyll-calculator-v2",
+      "dsl": "idyll",
+      "difficulty": "easy",
+      "criteria": [
+        {
+          "id": "controls",
+          "label": "Two independent quantity and unit-price sliders"
+        },
+        {
+          "id": "placement",
+          "label": "Controls and results appear in the supplied article sections"
+        },
+        {
+          "id": "reactive-declarations",
+          "label": "Live calculations use reactive expressions"
+        },
+        {
+          "id": "visible-controls",
+          "label": "Both sliders remain available while values change"
+        },
+        {
+          "id": "reactive-results",
+          "label": "Quantity, price, and total update for every input combination"
+        }
+      ]
+    },
+    {
+      "task_id": "idyll-scroll-story-v1",
+      "dsl": "idyll",
+      "difficulty": "hard",
+      "criteria": [
+        {
+          "id": "layout",
+          "label": "Three article stages and one shared pinned chart"
+        },
+        {
+          "id": "controls",
+          "label": "Independent category and threshold controls"
+        },
+        {
+          "id": "reactive-declarations",
+          "label": "Live calculations use reactive expressions"
+        },
+        {
+          "id": "chart-stages",
+          "label": "Correct data and strict-threshold highlights in all three stages"
+        },
+        {
+          "id": "stage-name",
+          "label": "Current stage name follows scrolling"
+        },
+        {
+          "id": "highlight-summary",
+          "label": "Threshold-only highlighted count and sales total"
+        },
+        {
+          "id": "empty-message",
+          "label": "One empty-highlight message, only when needed"
+        },
+        {
+          "id": "state-preservation",
+          "label": "Controls remain independent across forward and backward stages"
+        }
+      ]
+    }
+  ]
+}

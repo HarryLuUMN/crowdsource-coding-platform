@@ -146,30 +146,21 @@ def compile_source(source: str) -> tuple[int, dict[str, Any]]:
 
 
 def evaluate_source(source: str, task_id: str = TASK_ID) -> tuple[int, dict[str, Any]]:
-    if task_id in TASK_DSL:
-        if not isinstance(source, str) or not source.strip() or len(source) > MAX_SOURCE_CHARS:
-            return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "Provide nonempty source within the 100,000 character limit."}}
-        dsl = TASK_DSL[task_id]
-        if dsl == "knitscript":
-            status, result = compile_source(source)
-        elif dsl in {"idyll", "penrose"}:
-            status, result = evaluate_source(source, f"{dsl}-playground-v1")
-        else:
-            if not _compile_slots.acquire(blocking=False):
-                return HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": {"message": "Compiler busy; try again."}}
-            try:
-                status, result = HTTPStatus.OK, evaluate_vega_runtime(source)
-            finally:
-                _compile_slots.release()
-        result["check"] = check_task(task_id, result)
-        return status, result
-    if task_id in RUNTIME_TASKS:
+    if task_id in TASK_DSL or task_id in RUNTIME_TASKS:
         if not isinstance(source, str) or not source.strip() or len(source) > MAX_SOURCE_CHARS:
             return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "Provide nonempty source within the 100,000 character limit."}}
         if not _compile_slots.acquire(blocking=False):
             return HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": {"message": "Compiler busy; try again."}}
         try:
-            return evaluate_runtime(source, task_id)
+            if task_id in RUNTIME_TASKS:
+                return evaluate_runtime(source, task_id)
+            dsl = TASK_DSL[task_id]
+            if dsl == "vega-lite":
+                status, result = HTTPStatus.OK, evaluate_vega_runtime(source)
+            else:
+                status, result = evaluate_runtime(source, f"{dsl}-playground-v1")
+            result["check"] = check_task(task_id, result, source=source)
+            return status, result
         finally:
             _compile_slots.release()
     if task_id == VEGA_TASK_ID:
@@ -201,7 +192,7 @@ def build_study_config(completion_url: str | None = None) -> dict[str, Any]:
         else None
     )
     return {
-        "task_id": TASK_ID,
+        "task_id": DSL_TASK_CATALOG["vega-lite"]["tasks"][0]["id"],
         "prolific": {
             "configured": valid_completion_url is not None,
             "completion_url": valid_completion_url,
@@ -590,11 +581,11 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                 return
 
             if path == "/api/sessions":
+                validate_task_dsl(request.get("task_id", "playground"), request.get("dsl"))
                 if request.get("task_id") in TASK_DSL:
                     progress = assert_task_unlocked(get_trace_store(), request.get("participant_id"), request["task_id"], request.get("recruitment"))
                     if next(task for task in progress["tasks"] if task["id"] == request["task_id"])["completed"]:
                         raise ValueError("This task is already completed")
-                validate_task_dsl(request.get("task_id", "playground"), request.get("dsl"))
                 manifest = get_trace_store().create_session(
                     participant_id=request.get("participant_id"),
                     task_id=request.get("task_id", "playground"),
@@ -683,7 +674,7 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                 raise ValueError("A study session is required for this task")
             if session_id:
                 manifest = get_trace_store()._read_manifest(session_id)
-                if manifest["task_id"] in {*LEGACY_TASK_DSL, *TASK_DSL} and manifest["task_id"] != task_id:
+                if (task_id in TASK_DSL or manifest["task_id"] in {*LEGACY_TASK_DSL, *TASK_DSL}) and manifest["task_id"] != task_id:
                     raise ValueError("Task does not match the study session")
                 if task_id in TASK_DSL:
                     assert_task_unlocked(get_trace_store(), manifest["participant_id"], task_id, manifest.get("recruitment"))
@@ -698,6 +689,9 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                             return
                         raise ValueError("This task session is completed and cannot be changed")
             status, result = evaluate_source(source, task_id) if task_id != TASK_ID else evaluate_source(source)
+            if status != HTTPStatus.OK and "check" not in result:
+                self._send_json(status, result)
+                return
             stored = None
             if session_id and isinstance(source, str):
                 try:

@@ -1,0 +1,16 @@
+Set U, A, B, C
+Point p_i for i in [0, 3]
+Subset(A, U)
+Subset(B, U)
+Subset(C, U)
+Intersecting(A, B)
+Intersecting(B, C)
+Disjoint(A, C)
+In(p_i, U) for i in [0, 3]
+In(p_i, A) for i in [0, 1]
+NotIn(p_i, A) for i in [2, 3]
+In(p_i, B) for i in [1, 2]
+NotIn(p_i, B) for i in [0, 3] where i == 0 || i == 3
+In(p_i, C) for i in [2, 3]
+NotIn(p_i, C) for i in [0, 1]
+AutoLabel All

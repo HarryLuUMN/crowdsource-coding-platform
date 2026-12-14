@@ -1,0 +1,27 @@
+[var name:"quantity" value:0 /]
+[var name:"unitPrice" value:5 /]
+[derived name:"total" value:`quantity * unitPrice` /]
+
+# A Simple Shopping Calculator
+
+Use this calculator to explore how quantity and unit price affect the total cost of an order.
+
+## Choose Your Quantity
+
+Choose how many items you would like to buy, from 0 to 10.
+
+[Range value:quantity min:0 max:10 step:1 /]
+
+## Set the Unit Price
+
+Choose a price from $1 to $20 per item. The starting price is $5.
+
+[Range value:unitPrice min:1 max:20 step:1 /]
+
+## Review Your Total
+
+The selected quantity, unit price, and total cost are shown below. Adjust either control to see the order update.
+
+Quantity: [Display role:"quantity" value:quantity format:".0f" /]
+Unit price: [Display role:"unit-price" value:unitPrice format:"$.2f" /]
+Total cost: [Display role:"total" value:total format:"$.2f" /]
