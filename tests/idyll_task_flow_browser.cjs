@@ -93,7 +93,7 @@ async function main() {
     assert.equal(await evaluate("document.querySelectorAll('#taskDescription img, #taskDescription script').length"), 0, 'Description formatting must treat HTML as text');
     assert.equal(await evaluate("document.querySelector('#taskDescription code').textContent"), '<img src=x onerror=alert(1)>');
     await evaluate('renderTaskDescription(selectedTask.description)');
-    for (const [task, fixture, criteria] of [["idyll-calculator-v2", "easy", 5], ["idyll-scroll-story-v1", "hard", 8]]) {
+    for (const [task, fixture] of [["idyll-calculator-v2", "easy"], ["idyll-scroll-story-v1", "hard"]]) {
       await readyFor(task);
       assert.ok(await evaluate("document.querySelector('#taskDescription').textContent.includes(selectedTask.description.split('\\n')[0])"));
       assert.equal(await evaluate("document.querySelector('.task-guide').scrollWidth <= document.querySelector('.task-guide').clientWidth + 1"), true, 'Task requirements must wrap within the panel');
@@ -107,12 +107,19 @@ async function main() {
       const prose = await evaluate('window.copiedTaskArticle');
       assert.ok(prose.startsWith("# "));
       assert.doesNotMatch(prose, /\[(Scroller|Step|Pinned|Chart|Select|Range|var|derived|data)\b/);
-      await enterSource(fs.readFileSync(path.join(__dirname, "fixtures/current/idyll", fixture + ".idyll"), "utf8"));
+      const answer = fs.readFileSync(path.join(__dirname, "fixtures/current/idyll", fixture + ".idyll"), "utf8");
+      const wrong = fixture === "easy" ? answer.replace("max:20", "max:19") : answer.replace("max:500", "max:490");
+      await enterSource(wrong);
+      await evaluate("executeSource('submit')");
+      assert.equal(await evaluate("activeTab"), 'tests');
+      assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 1);
+      assert.match(await evaluate("document.querySelector('#testOutput .failed').textContent"), fixture === "easy" ? /\$20/ : /\$500/);
+      await enterSource(answer);
       await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
       await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", `${task} Run must create the article preview`, 30000);
       assert.equal(await evaluate("activeTab"), 'visualization', 'Run must retain Compiled Article');
-      assert.equal(await evaluate("[...document.querySelectorAll('#testOutput .test-case')].every(node => node.classList.contains('passed')) && document.querySelectorAll('#testOutput .test-case').length > 0"), true, `${task} reference solution must pass Checks`);
-      assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case.passed').length"), criteria);
+      assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case').length"), 0, 'Run hides the rubric');
+      assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed/i);
       await clickSubmit();
     }
     await waitFor("taskProgress?.completed && document.querySelectorAll('#taskProgress .task-step.passed').length === 2", "Both study tasks must be complete", 30000);

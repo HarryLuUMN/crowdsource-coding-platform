@@ -8,27 +8,55 @@
       "criteria": [
         {
           "id": "compiles",
-          "label": "Chart compiles and executes"
-        },
-        {
-          "id": "supplied-data",
-          "label": "Supplied sales dataset"
+          "label": "Your chart runs without errors."
         },
         {
           "id": "mark",
-          "label": "Required chart type"
+          "label": "Your chart uses bars to show sales."
         },
         {
-          "id": "data",
-          "label": "Required data and visual encodings"
+          "id": "bar-books",
+          "label": "There is exactly one bar for Books."
         },
         {
-          "id": "titles",
-          "label": "Chart and axis titles"
+          "id": "bar-games",
+          "label": "There is exactly one bar for Games."
+        },
+        {
+          "id": "bar-music",
+          "label": "There is exactly one bar for Music."
+        },
+        {
+          "id": "total-books",
+          "label": "The Books bar shows total sales of $950."
+        },
+        {
+          "id": "total-games",
+          "label": "The Games bar shows total sales of $855."
+        },
+        {
+          "id": "total-music",
+          "label": "The Music bar shows total sales of $700."
         },
         {
           "id": "visible-bars",
-          "label": "Visible category bars"
+          "label": "All three bars are visible."
+        },
+        {
+          "id": "separate-bars",
+          "label": "The bars are displayed separately."
+        },
+        {
+          "id": "chart-title",
+          "label": "Your chart has a title."
+        },
+        {
+          "id": "x-title",
+          "label": "The horizontal axis has a title."
+        },
+        {
+          "id": "y-title",
+          "label": "The vertical axis has a title."
         }
       ]
     },
@@ -38,48 +66,112 @@
       "difficulty": "hard",
       "criteria": [
         {
-          "id": "supplied-data",
-          "label": "Supplied sales dataset"
+          "id": "compiles",
+          "label": "Your visualization runs without errors."
         },
         {
-          "id": "views",
-          "label": "Linked scatterplot and category bars"
+          "id": "scatterplot",
+          "label": "A scatterplot is displayed."
         },
         {
-          "id": "controls",
-          "label": "Sales slider and horizontal month brush"
+          "id": "bars",
+          "label": "A bar chart is displayed."
         },
         {
-          "id": "titles",
-          "label": "Chart and axis titles"
+          "id": "scatter-title",
+          "label": "The scatterplot has a title."
+        },
+        {
+          "id": "bar-title",
+          "label": "The bar chart has a title."
+        },
+        {
+          "id": "scatter-axes",
+          "label": "Both axes of the scatterplot have titles."
+        },
+        {
+          "id": "bar-axes",
+          "label": "Both axes of the bar chart have titles."
+        },
+        {
+          "id": "slider-default",
+          "label": "The minimum price slider starts at $120."
+        },
+        {
+          "id": "slider-min",
+          "label": "The slider’s lowest price is $0."
+        },
+        {
+          "id": "slider-max",
+          "label": "The slider’s highest price is $250."
+        },
+        {
+          "id": "slider-step",
+          "label": "The slider moves in $10 increments."
         },
         {
           "id": "brush-target",
-          "label": "Month brush belongs to the scatterplot"
+          "label": "Dragging across the scatterplot selects a range of months."
         },
         {
-          "id": "records",
-          "label": "Monthly records and threshold filtering"
+          "id": "clear",
+          "label": "Double-clicking the scatterplot clears the month selection."
+        },
+        {
+          "id": "month",
+          "label": "The scatterplot shows the correct month for each item."
+        },
+        {
+          "id": "price",
+          "label": "The scatterplot shows the correct price for each item."
         },
         {
           "id": "category-colors",
-          "label": "Category colors"
+          "label": "Different categories have different colors."
+        },
+        {
+          "id": "point-filter",
+          "label": "The scatterplot shows items at or above the minimum price."
+        },
+        {
+          "id": "bar-filter",
+          "label": "The bars include only items at or above the minimum price."
         },
         {
           "id": "context",
-          "label": "Emphasis and retained context"
+          "label": "Points outside the selected months stay visible but faded."
         },
         {
           "id": "totals",
-          "label": "Totals after both filters"
+          "label": "Each bar shows the category total for the selected months."
         },
         {
           "id": "tooltip",
-          "label": "Current total-sales tooltips"
+          "label": "Hovering over each bar shows the correct total."
+        },
+        {
+          "id": "initial-totals",
+          "label": "The bars initially show totals for all months."
+        },
+        {
+          "id": "cleared-totals",
+          "label": "Clearing the selection restores totals for all months."
+        },
+        {
+          "id": "update-points",
+          "label": "Changing the minimum price updates the scatterplot."
+        },
+        {
+          "id": "update-bars",
+          "label": "Changing the minimum price updates the bars."
         },
         {
           "id": "persistence",
-          "label": "Brush persistence and clearing"
+          "label": "Changing the minimum price keeps the selected months."
+        },
+        {
+          "id": "empty-bars",
+          "label": "No bars appear when no items match."
         }
       ]
     },
@@ -90,35 +182,39 @@
       "criteria": [
         {
           "id": "compiled",
-          "label": "Successful diagram compilation"
+          "label": "Your diagram runs without errors."
         },
         {
-          "id": "objects",
-          "label": "Required typed objects"
+          "id": "circle-A",
+          "label": "A circle represents the classroom (A)."
         },
         {
-          "id": "labels",
-          "label": "Labels on all requested objects"
+          "id": "circle-B",
+          "label": "A circle represents the grade (B)."
+        },
+        {
+          "id": "circle-C",
+          "label": "A circle represents the school (C)."
+        },
+        {
+          "id": "label-A",
+          "label": "The classroom circle is labeled A."
+        },
+        {
+          "id": "label-B",
+          "label": "The grade circle is labeled B."
+        },
+        {
+          "id": "label-C",
+          "label": "The school circle is labeled C."
         },
         {
           "id": "Subset-A-B",
-          "label": "Subset(A, B)"
+          "label": "The classroom circle (A) is completely inside the grade circle (B)."
         },
         {
           "id": "Subset-B-C",
-          "label": "Subset(B, C)"
-        },
-        {
-          "id": "object-set",
-          "label": "Exactly the three requested sets"
-        },
-        {
-          "id": "visible-labels",
-          "label": "Nonempty labels"
-        },
-        {
-          "id": "consistent-relations",
-          "label": "All declared relationships agree with the geometry"
+          "label": "The grade circle (B) is completely inside the school circle (C)."
         }
       ]
     },
@@ -129,131 +225,139 @@
       "criteria": [
         {
           "id": "compiled",
-          "label": "Successful diagram compilation"
+          "label": "Your diagram runs without errors."
         },
         {
-          "id": "objects",
-          "label": "Required typed objects"
+          "id": "circle-U",
+          "label": "A circle represents the school (U)."
         },
         {
-          "id": "labels",
-          "label": "Labels on all requested objects"
+          "id": "circle-A",
+          "label": "A circle represents the Art Club (A)."
+        },
+        {
+          "id": "circle-B",
+          "label": "A circle represents the Music Club (B)."
+        },
+        {
+          "id": "circle-C",
+          "label": "A circle represents the Science Club (C)."
+        },
+        {
+          "id": "students",
+          "label": "Four dots represent the four students."
+        },
+        {
+          "id": "circle-labels",
+          "label": "Each circle has a visible label."
+        },
+        {
+          "id": "student-labels",
+          "label": "Each student has a visible label."
         },
         {
           "id": "Subset-A-U",
-          "label": "Subset(A, U)"
+          "label": "The Art Club circle is completely inside the school circle."
         },
         {
           "id": "Subset-B-U",
-          "label": "Subset(B, U)"
+          "label": "The Music Club circle is completely inside the school circle."
         },
         {
           "id": "Subset-C-U",
-          "label": "Subset(C, U)"
+          "label": "The Science Club circle is completely inside the school circle."
         },
         {
           "id": "Intersecting-A-B",
-          "label": "Intersecting(A, B)"
+          "label": "The Art Club and Music Club circles partially overlap."
         },
         {
           "id": "Intersecting-B-C",
-          "label": "Intersecting(B, C)"
+          "label": "The Music Club and Science Club circles partially overlap."
         },
         {
           "id": "Disjoint-A-C",
-          "label": "Disjoint(A, C)"
+          "label": "The Art Club and Science Club circles do not overlap."
         },
         {
-          "id": "In-p_0-U",
-          "label": "In(p_0, U)"
+          "id": "no-nesting",
+          "label": "No club circle is completely inside another club circle."
         },
         {
-          "id": "In-p_1-U",
-          "label": "In(p_1, U)"
-        },
-        {
-          "id": "In-p_2-U",
-          "label": "In(p_2, U)"
-        },
-        {
-          "id": "In-p_3-U",
-          "label": "In(p_3, U)"
+          "id": "students-in-school",
+          "label": "All four students are inside the school circle."
         },
         {
           "id": "In-p_0-A",
-          "label": "In(p_0, A)"
+          "label": "Student p_0 is inside the Art Club circle."
         },
         {
           "id": "NotIn-p_0-B",
-          "label": "NotIn(p_0, B)"
+          "label": "Student p_0 is outside the Music Club circle."
         },
         {
           "id": "NotIn-p_0-C",
-          "label": "NotIn(p_0, C)"
+          "label": "Student p_0 is outside the Science Club circle."
         },
         {
           "id": "In-p_1-A",
-          "label": "In(p_1, A)"
+          "label": "Student p_1 is inside the Art Club circle."
         },
         {
           "id": "In-p_1-B",
-          "label": "In(p_1, B)"
+          "label": "Student p_1 is inside the Music Club circle."
         },
         {
           "id": "NotIn-p_1-C",
-          "label": "NotIn(p_1, C)"
+          "label": "Student p_1 is outside the Science Club circle."
         },
         {
           "id": "NotIn-p_2-A",
-          "label": "NotIn(p_2, A)"
+          "label": "Student p_2 is outside the Art Club circle."
         },
         {
           "id": "In-p_2-B",
-          "label": "In(p_2, B)"
+          "label": "Student p_2 is inside the Music Club circle."
         },
         {
           "id": "In-p_2-C",
-          "label": "In(p_2, C)"
+          "label": "Student p_2 is inside the Science Club circle."
         },
         {
           "id": "NotIn-p_3-A",
-          "label": "NotIn(p_3, A)"
+          "label": "Student p_3 is outside the Art Club circle."
         },
         {
           "id": "NotIn-p_3-B",
-          "label": "NotIn(p_3, B)"
+          "label": "Student p_3 is outside the Music Club circle."
         },
         {
           "id": "In-p_3-C",
-          "label": "In(p_3, C)"
+          "label": "Student p_3 is inside the Science Club circle."
         },
         {
-          "id": "object-set",
-          "label": "Exactly the eight requested objects"
+          "id": "membership-in",
+          "label": "Your program states which clubs each student belongs to."
         },
         {
-          "id": "visible-labels",
-          "label": "Nonempty labels"
+          "id": "membership-out",
+          "label": "Your program states which clubs each student does not belong to."
         },
         {
           "id": "consistent-relations",
-          "label": "All declared relationships agree with the geometry"
-        },
-        {
-          "id": "source-evidence",
-          "label": "Source matches the compiled diagram"
+          "label": "Your program contains no conflicting statements about club memberships."
         },
         {
           "id": "indexed-points",
-          "label": "Indexed declaration creates all four points"
+          "label": "You use indexed statements to create the four students."
         },
         {
           "id": "indexed-relations",
-          "label": "Indexed predicates express repeated relationships"
+          "label": "You use indexed statements to describe repeated membership patterns."
         },
         {
           "id": "where",
-          "label": "A where condition contributes required objects or relationships"
+          "label": "You use a where condition to select the intended students."
         }
       ]
     },
@@ -263,24 +367,84 @@
       "difficulty": "easy",
       "criteria": [
         {
+          "id": "program",
+          "label": "Your article runs without errors."
+        },
+        {
           "id": "controls",
-          "label": "Two independent quantity and unit-price sliders"
+          "label": "The quantity slider appears under “Choose Your Quantity.”"
         },
         {
-          "id": "placement",
-          "label": "Controls and results appear in the supplied article sections"
+          "id": "quantity-value",
+          "label": "The quantity slider starts at 0."
         },
         {
-          "id": "reactive-declarations",
-          "label": "Live calculations use reactive expressions"
+          "id": "quantity-min",
+          "label": "The minimum quantity is 0."
         },
         {
-          "id": "visible-controls",
-          "label": "Both sliders remain available while values change"
+          "id": "quantity-max",
+          "label": "The maximum quantity is 10."
+        },
+        {
+          "id": "quantity-step",
+          "label": "The quantity slider moves in steps of 1."
+        },
+        {
+          "id": "price-placement",
+          "label": "The price slider appears under “Set the Unit Price.”"
+        },
+        {
+          "id": "price-value",
+          "label": "The price slider starts at $5."
+        },
+        {
+          "id": "price-min",
+          "label": "The minimum price is $1."
+        },
+        {
+          "id": "price-max",
+          "label": "The maximum price is $20."
+        },
+        {
+          "id": "price-step",
+          "label": "The price slider moves in steps of $1."
+        },
+        {
+          "id": "independent-price",
+          "label": "Changing the quantity keeps the selected price."
+        },
+        {
+          "id": "independent-quantity",
+          "label": "Changing the price keeps the selected quantity."
+        },
+        {
+          "id": "display-quantity",
+          "label": "The displayed quantity matches the quantity slider."
+        },
+        {
+          "id": "display-price",
+          "label": "The displayed unit price matches the price slider."
         },
         {
           "id": "reactive-results",
-          "label": "Quantity, price, and total update for every input combination"
+          "label": "The total cost equals the quantity multiplied by the unit price."
+        },
+        {
+          "id": "zero-total",
+          "label": "The total cost is $0 when the quantity is 0."
+        },
+        {
+          "id": "quantity-updates-total",
+          "label": "Changing the quantity immediately updates the total cost."
+        },
+        {
+          "id": "price-updates-total",
+          "label": "Changing the unit price immediately updates the total cost."
+        },
+        {
+          "id": "placement",
+          "label": "The quantity, unit price, and total remain visible under “Review Your Total.”"
         }
       ]
     },
@@ -290,36 +454,168 @@
       "difficulty": "hard",
       "criteria": [
         {
+          "id": "program",
+          "label": "Your article runs without errors."
+        },
+        {
           "id": "layout",
-          "label": "Three article stages and one shared pinned chart"
+          "label": "The article shows Overview, Focus, and Threshold in order."
+        },
+        {
+          "id": "pinned-chart",
+          "label": "The chart stays visible on the right."
         },
         {
           "id": "controls",
-          "label": "Independent category and threshold controls"
+          "label": "Both controls stay visible as readers scroll."
         },
         {
-          "id": "reactive-declarations",
-          "label": "Live calculations use reactive expressions"
+          "id": "monthly-sales",
+          "label": "The chart shows sales over time."
         },
         {
-          "id": "chart-stages",
-          "label": "Correct data and strict-threshold highlights in all three stages"
+          "id": "colors",
+          "label": "Different categories appear in different colors."
         },
         {
           "id": "stage-name",
-          "label": "Current stage name follows scrolling"
+          "label": "The current section’s name is displayed correctly."
+        },
+        {
+          "id": "categories",
+          "label": "Readers can choose between Books, Games, and Music."
+        },
+        {
+          "id": "default-category",
+          "label": "Books is selected when the article opens."
+        },
+        {
+          "id": "keep-target",
+          "label": "Changing the category keeps the selected sales target."
+        },
+        {
+          "id": "default-target",
+          "label": "The slider starts at $150."
+        },
+        {
+          "id": "min-target",
+          "label": "The minimum sales target is $0."
+        },
+        {
+          "id": "max-target",
+          "label": "The maximum sales target is $500."
+        },
+        {
+          "id": "target-step",
+          "label": "The slider moves in $10 increments."
+        },
+        {
+          "id": "keep-category",
+          "label": "Changing the sales target keeps the selected category."
+        },
+        {
+          "id": "overview-categories",
+          "label": "Overview shows all three categories."
+        },
+        {
+          "id": "overview-months",
+          "label": "Overview shows all six months for each category."
+        },
+        {
+          "id": "overview-highlights",
+          "label": "No months are highlighted in Overview."
+        },
+        {
+          "id": "focus-category",
+          "label": "Focus shows only the selected category."
+        },
+        {
+          "id": "focus-months",
+          "label": "Focus shows all six months of sales."
+        },
+        {
+          "id": "focus-highlights",
+          "label": "No months are highlighted in Focus."
+        },
+        {
+          "id": "threshold-category",
+          "label": "Threshold shows only the selected category."
+        },
+        {
+          "id": "threshold-months",
+          "label": "Threshold shows all six months of sales."
+        },
+        {
+          "id": "above-target",
+          "label": "Threshold highlights every month above the target."
+        },
+        {
+          "id": "chart-stages",
+          "label": "Months with sales equal to the target are not highlighted."
+        },
+        {
+          "id": "below-target",
+          "label": "Months with sales below the target are not highlighted."
+        },
+        {
+          "id": "highlight-count",
+          "label": "The number of highlighted months is correct."
         },
         {
           "id": "highlight-summary",
-          "label": "Threshold-only highlighted count and sales total"
+          "label": "The combined sales of highlighted months are correct."
+        },
+        {
+          "id": "zero-count",
+          "label": "The count is zero when no months exceed the target."
+        },
+        {
+          "id": "zero-total",
+          "label": "The total is $0 when no months exceed the target."
         },
         {
           "id": "empty-message",
-          "label": "One empty-highlight message, only when needed"
+          "label": "The message appears once when no months exceed the target."
         },
         {
-          "id": "state-preservation",
-          "label": "Controls remain independent across forward and backward stages"
+          "id": "hide-message",
+          "label": "The message disappears when a month exceeds the target."
+        },
+        {
+          "id": "threshold-count",
+          "label": "The highlighted count appears only in Threshold."
+        },
+        {
+          "id": "threshold-total",
+          "label": "The combined sales total appears only in Threshold."
+        },
+        {
+          "id": "threshold-message",
+          "label": "The message appears only in Threshold."
+        },
+        {
+          "id": "scroll-forward",
+          "label": "Scrolling forward updates the chart for the current section."
+        },
+        {
+          "id": "scroll-back",
+          "label": "Scrolling backward updates the chart for the current section."
+        },
+        {
+          "id": "scroll-category",
+          "label": "Scrolling keeps the selected category."
+        },
+        {
+          "id": "scroll-target",
+          "label": "Scrolling keeps the sales target."
+        },
+        {
+          "id": "change-category",
+          "label": "Changing the category updates the chart in the current section."
+        },
+        {
+          "id": "change-target",
+          "label": "Changing the sales target updates highlights in the current section."
         }
       ]
     }

@@ -30,21 +30,39 @@ function check(ast, data) {
     };
     inspect(ast);
 
-    // Bounds identify the two inputs, so answers may choose their own variable
-    // names and may place the three readouts in any order.
+    const tests = [test('program', 'Your article runs without errors.', true)];
     const binding = control => control?.properties?.value?.type === 'variable' && model.mutable.has(control.properties.value.value) ? control.properties.value.value : null;
-    const isSlider = (control, min, max, initial) => kind(control) === 'range' && binding(control) && !model.evaluate(control.properties.disabled, {}) && model.evaluate(control.properties.min, {}) === min && model.evaluate(control.properties.max, {}) === max && [undefined, 1].includes(model.evaluate(control.properties.step, {})) && model.evaluate(control.properties.value, {}) === initial;
-    const quantities = model.controls.filter(control => isSlider(control, 0, 10, 0));
-    const prices = model.controls.filter(control => isSlider(control, 1, 20, 5));
-    const controlsOK = model.controls.length === 2 && quantities.length === 1 && prices.length === 1 && binding(quantities[0]) !== binding(prices[0]);
-    const tests = [test('controls', 'Two independent quantity and unit-price sliders', controlsOK, 'Use enabled sliders with bounds 0–10 and 1–20, step 1, starting at 0 and 5, bound to distinct mutable variables.')];
-    const placementOK = controlsOK && sections.get(quantities[0].id) === 'choose your quantity' && sections.get(prices[0].id) === 'set the unit price' && displays.filter(node => sections.get(node.id) === 'review your total').length >= 3;
-    tests.push(test('placement', 'Controls and results appear in the supplied article sections', placementOK, 'Place the quantity and price sliders under their corresponding headings and the three readouts under Review Your Total.'));
-    if (!controlsOK) return tests;
-
-    let visibilityOK = true;
-    const quantityVar = binding(quantities[0]);
-    const priceVar = binding(prices[0]);
+    const sliders = model.controls.filter(control => kind(control) === 'range');
+    const prop = (control, key, state = {}) => model.evaluate(control?.properties?.[key], state);
+    // Match by bounds first so a misplaced slider gets a placement error.
+    const findSlider = (min, max, section) =>
+      sliders.find(node => prop(node, 'min') === min && prop(node, 'max') === max) ||
+      sliders.find(node => sections.get(node.id) === section);
+    const quantitySlider = findSlider(0, 10, 'choose your quantity');
+    const priceSlider = findSlider(1, 20, 'set the unit price');
+    function checkSlider(node, id, name, section, min, max, start, currency) {
+      tests.push(test(id === 'quantity' ? 'controls' : 'price-placement', `The ${name} slider appears under “${section}.”`,
+        node && sections.get(node.id) === section.toLowerCase() && !prop(node, 'disabled') && binding(node),
+        `Add a working ${name} slider under “${section}.”`));
+      if (!node) return;
+      const checkValue = (key, target, label, message) => {
+        const value = prop(node, key);
+        tests.push(test(`${id}-${key}`, label, value === target || (key === 'step' && value === undefined), message));
+      };
+      checkValue('value', start, `The ${name} slider starts at ${currency}${start}.`, `Start the ${name} slider at ${currency}${start}.`);
+      checkValue('min', min, `The minimum ${name} is ${currency}${min}.`, `Set the minimum ${name} to ${currency}${min}.`);
+      checkValue('max', max, `The maximum ${name} is ${currency}${max}.`, `Set the maximum ${name} to ${currency}${max}.`);
+      checkValue('step', 1, `The ${name} slider moves in steps of ${currency}1.`, `Make the ${name} slider move in steps of ${currency}1.`);
+    }
+    checkSlider(quantitySlider, 'quantity', 'quantity', 'Choose Your Quantity', 0, 10, 0, '');
+    checkSlider(priceSlider, 'price', 'price', 'Set the Unit Price', 1, 20, 5, '$');
+    const quantityVar = binding(quantitySlider);
+    const priceVar = binding(priceSlider);
+    if (!quantityVar || !priceVar) return tests;
+    const independent = model.controls.length === 2 && quantityVar !== priceVar;
+    tests.push(test('independent-price', 'Changing the quantity keeps the selected price.', independent, 'Give the price its own slider so changing the quantity keeps the price unchanged.'));
+    tests.push(test('independent-quantity', 'Changing the price keeps the selected quantity.', independent, 'Give the quantity its own slider so changing the price keeps the quantity unchanged.'));
+    if (!independent) return tests;
     const initial = {[quantityVar]:0, [priceVar]:5};
     // A var stores an initial value; only derived/inline expressions should
     // calculate live results from the bound inputs. The simulator alone would
@@ -54,10 +72,18 @@ function check(ast, data) {
       model.evaluate(node.properties.value, initial, new Set(), accessed);
       return !accessed.has(quantityVar) && !accessed.has(priceVar);
     });
-    tests.push(test('reactive-declarations', 'Live calculations use reactive expressions', initializersOK, 'Use derived or inline expressions for calculations from the sliders, rather than initializing another var from them.'));
-    if (!initializersOK) return tests;
-    const readouts = displays.filter(node => sections.get(node.id) === 'review your total');
-    const candidates = Array.from({length:3}, () => new Set(readouts.map(node => node.id)));
+    if (!initializersOK) return [test('program', 'Your article runs without errors.', false, 'Make calculations update as the sliders move instead of calculating them only when the article opens.')];
+    let visibleResults = true;
+    const sliderChecks = {
+      quantity: {node: quantitySlider, min: 0, max: 10, placement: 'controls'},
+      price: {node: priceSlider, min: 1, max: 20, placement: 'price-placement'},
+    };
+    const byId = new Map(tests.map(unit => [unit.id, unit]));
+    const fail = (id, message) => {
+      if (byId.get(id).passed) Object.assign(byId.get(id), {passed: false, message});
+    };
+    const candidates = Array.from({length:3}, () => new Set(displays.map(node => node.id)));
+    const zeroCandidates = new Set(candidates[2]);
     const outputStates = [];
     const isVisible = (node, overrides) => ancestors.get(node.id).every(parent => {
       if (kind(parent) === 'conditional') return Boolean(model.evaluate(parent.properties?.if, overrides));
@@ -73,14 +99,24 @@ function check(ast, data) {
     for (let quantity = 0; quantity <= 10; quantity++) for (let price = 1; price <= 20; price++) {
       const overrides = {[quantityVar]:quantity, [priceVar]:price};
       const shown = model.render(overrides);
-      visibilityOK &&= shown.visibleControls.size === 2 && shown.visibleControls.has(quantities[0].id) && shown.visibleControls.has(prices[0].id);
+      for (const [id, slider] of Object.entries(sliderChecks)) {
+        if (!shown.visibleControls.has(slider.node.id) || prop(slider.node, 'disabled', overrides)) fail(slider.placement, `Keep the ${id} slider available for every selection.`);
+        for (const key of ['min', 'max', 'step']) {
+          const value = prop(slider.node, key, overrides);
+          const setting = {min: 'minimum', max: 'maximum', step: 'step size'}[key];
+          if (value !== (slider[key] ?? 1) && !(key === 'step' && value === undefined)) {
+            fail(`${id}-${key}`, `Keep the ${id} slider’s ${setting} at ${id === 'price' ? '$' : ''}${slider[key] ?? 1} for every selection.`);
+          }
+        }
+      }
       const expected = [quantity, price, quantity * price];
       const requiredDependencies = [[quantityVar], [priceVar], quantity === 0 ? [quantityVar] : [quantityVar, priceVar]];
       const matching = expected.map(() => new Set());
-      const visibleReadouts = new Set();
-      for (const node of readouts) {
+      const values = new Map();
+      const visible = new Set();
+      for (const node of displays) {
         if (!isVisible(node, overrides)) continue;
-        visibleReadouts.add(node.id);
+        visible.add(node.id);
         const accessed = new Set();
         const property = kind(node) === 'dynamic' && node.properties?.display ? node.properties.display : node.properties?.value || node.properties?.var;
         const raw = model.evaluate(property, overrides, new Set(), accessed);
@@ -94,21 +130,46 @@ function check(ast, data) {
         const rendered = typeof raw === 'number' ? formatNumber(format)(raw) : String(raw);
         const numericText = rendered.replace(/[$,]/g, '').trim();
         const value = numericText ? Number(numericText) : NaN;
+        if (Number.isFinite(value)) values.set(node.id, value);
         expected.forEach((target, i) => {
           if (Number.isFinite(value) && Math.abs(value - target) < 0.011 && requiredDependencies[i].every(name => accessed.has(name))) matching[i].add(node.id);
         });
       }
       matching.forEach((matches, i) => {
-        for (const id of visibleReadouts) if (!matches.has(id)) candidates[i].delete(id);
+        const ids = i === 2 && quantity === 0 ? zeroCandidates : candidates[i];
+        for (const id of visible) if (!matches.has(id)) ids.delete(id);
       });
-      outputStates.push(matching);
+      visibleResults &&= [...values.keys()].filter(id => sections.get(id) === 'review your total').length >= 3;
+      outputStates.push({quantity, price, matching, values});
     }
-    const outputOK = outputStates.every(matching => [...matching[0]].some(quantity => candidates[0].has(quantity) && [...matching[1]].some(price => candidates[1].has(price) && quantity !== price && [...matching[2]].some(total => candidates[2].has(total) && total !== quantity && total !== price))));
-    tests.push(test('visible-controls', 'Both sliders remain available while values change', visibilityOK, 'Keep both input controls visible for every quantity and price.'));
-    tests.push(test('reactive-results', 'Quantity, price, and total update for every input combination', outputOK, 'Show the current quantity, unit price, and their product as three reactive numeric outputs.'));
+    const hasOutput = candidates.map((ids, i) => outputStates.every(({matching}) => [...matching[i]].some(id => ids.has(id))));
+    const hasTotal = ({matching, quantity}) => [...matching[0]].some(q => candidates[0].has(q) &&
+      [...matching[1]].some(p => candidates[1].has(p) && p !== q &&
+        [...matching[2]].some(t => (quantity ? candidates[2] : zeroCandidates).has(t) && t !== p && t !== q)));
+    const totalOK = outputStates.every(state => !state.quantity || (hasOutput[0] && hasOutput[1]
+      ? hasTotal(state) : [...state.matching[2]].some(id => candidates[2].has(id))));
+    // Separate a wrong formula from a total that never changes. Recognize
+    // alternative branches by excluding the two individual slider displays.
+    const totals = ({values, matching}) => [...values].filter(([id]) =>
+      matching[2].has(id) && candidates[2].has(id) || !candidates[0].has(id) && !candidates[1].has(id));
+    const changes = (before, after) => totals(before).some(([id, value]) =>
+      after.values.has(id) ? after.values.get(id) !== value : totals(after).some(([, next]) => next !== value));
+    const zeroOK = outputStates.filter(state => state.quantity === 0).every(state =>
+      hasOutput[0] && hasOutput[1] ? hasTotal(state) : totals(state).some(([id]) => state.matching[2].has(id)));
+    const quantityUpdates = outputStates.every((state, i) => !state.quantity || changes(outputStates[i - 20], state));
+    const priceUpdates = outputStates.every((state, i) => !state.quantity || state.price === 1 || changes(outputStates[i - 1], state));
+    tests.push(test('display-quantity', 'The displayed quantity matches the quantity slider.', hasOutput[0], 'Show the quantity selected on the quantity slider.'));
+    tests.push(test('display-price', 'The displayed unit price matches the price slider.', hasOutput[1], 'Show the price selected on the price slider.'));
+    tests.push(test('reactive-results', 'The total cost equals the quantity multiplied by the unit price.', totalOK, 'Multiply the selected quantity by the selected unit price to show the total cost.'));
+    tests.push(test('zero-total', 'The total cost is $0 when the quantity is 0.', zeroOK, 'Show $0 for the total when the quantity is 0.'));
+    tests.push(test('quantity-updates-total', 'Changing the quantity immediately updates the total cost.', quantityUpdates, 'Update the total cost whenever the quantity changes.'));
+    tests.push(test('price-updates-total', 'Changing the unit price immediately updates the total cost.', priceUpdates, 'Update the total cost whenever the price changes for a nonzero quantity.'));
+    const placed = outputStates.every(({matching}) => matching.every((ids, i) =>
+      !hasOutput[i] || [...ids].some(id => candidates[i].has(id) && sections.get(id) === 'review your total')));
+    tests.push(test('placement', 'The quantity, unit price, and total remain visible under “Review Your Total.”', visibleResults && placed, 'Keep the quantity, unit price, and total visible under “Review Your Total.”'));
     return tests;
-  } catch (error) {
-    return [test('program', 'Safe, evaluable calculator', false, error.message)];
+  } catch {
+    return [test('program', 'Your article runs without errors.', false, 'Check the calculator code so it runs for every quantity and price.')];
   }
 }
 

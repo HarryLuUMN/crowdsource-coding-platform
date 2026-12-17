@@ -78,6 +78,13 @@ async function main() {
       fs.readFileSync(path.join(__dirname, 'fixtures/current/penrose', difficulty + '.substance'), 'utf8'));
     await navigate(`${base}/penrose${parameters}&task=${tasks[1]}`);
     await waitFor("new URLSearchParams(location.search).get('task')==='penrose-nested-v1' && !document.querySelector('#runButton').disabled", 'Hard task jump must return to Task1');
+    await enterSource('print("Wrong")');
+    await evaluate("document.querySelector('#runButton').click()");
+    assert.equal(await evaluate("document.querySelector('#consoleOutput').textContent"), 'Wrong');
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+    await evaluate("document.querySelector('#submitButton').click()");
+    assert.equal(await evaluate("activeTab"), 'tests');
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput .failed').length"), 1);
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
@@ -87,12 +94,29 @@ async function main() {
     assert.equal(await evaluate("document.querySelector('#submitButton').hidden"), false);
     assert.equal(await evaluate("document.querySelector('#taskDropdown').hidden"), true);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), ['task-step current','task-step locked']);
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
     await enterSource('Set A\nAutoLabel All');
-    await evaluate("document.querySelector('#submitButton').click()");
-    await waitFor("!document.querySelector('#submitButton').disabled && document.querySelector('#testOutput').textContent.includes('Required typed objects')", 'Failed submission did not return feedback', 25000);
+    await evaluate("executeSource('run')");
+    assert.equal(await evaluate("activeTab"), 'console');
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+    assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed|failed/i);
+    await evaluate("executeSource('submit')");
+    assert.equal(await evaluate("activeTab"), 'tests');
+    assert.ok(await evaluate("document.querySelectorAll('#testOutput .failed').length > 0"));
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput .passed').length"), 0);
+    assert.doesNotMatch(await evaluate("document.querySelector('#testOutput').textContent"), /Requirement satisfied|runs without errors/);
+    await evaluate("executeSource('run')");
+    assert.equal(await evaluate("activeTab"), 'tests');
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     assert.equal(await evaluate("document.querySelector('#taskSelect').value"), tasks[0]);
     assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
     for (let index = 0; index < tasks.length; index++) {
+      if (index === 1) {
+        await enterSource(sources[index].replace("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3"));
+        await evaluate("executeSource('submit')");
+        assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 1);
+        assert.match(await evaluate("document.querySelector('#testOutput .failed').textContent"), /indexed statements/);
+      }
       await enterSource(sources[index]);
       await evaluate("document.querySelector('#submitButton').click()");
       if (index + 1 < tasks.length) {

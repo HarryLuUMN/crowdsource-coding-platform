@@ -117,7 +117,7 @@ async function main() {
     assert.equal(await evaluate("document.querySelector('#saveState').getClientRects().length"), 0);
     assert.equal(await evaluate("activeTab"), 'console');
     assert.deepEqual(await evaluate("[...document.querySelectorAll('.tabs [role=tab]')].filter(tab => !tab.hidden).map(tab => tab.textContent)"), ['Console output', 'Checks']);
-    assert.match(await evaluate("document.querySelector('#taskDescription').textContent"), /First.*Console output.*Then.*Checks/);
+    assert.match(await evaluate("document.querySelector('#taskDescription').textContent"), /First.*Console output.*Then.*Submit.*Checks/);
     for (const output of ['Hello, world!', 'Hello, coding platform!']) {
       for (const tab of ['console', 'tests']) {
         await evaluate(`document.querySelector('[data-tab=${tab}]').click(); document.querySelector('#sourceEditor').value = ${JSON.stringify(`print(${JSON.stringify(output)})`)}; document.querySelector('#runButton').click()`);
@@ -279,6 +279,7 @@ async function main() {
         await evaluate(`document.querySelector('[data-tab=${tab}]').click(); document.querySelector('#runButton').click()`);
         await waitFor("!document.querySelector('#runButton').disabled && !document.querySelector('#resultContent').hidden", `${dsl} actual run must finish`, 60000);
         assert.equal(await evaluate("activeTab"), tab, `${dsl} actual Run must retain ${tab}`);
+        assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
         for (const ok of [true, false]) {
           await evaluate(`showResult({ok:${ok}, stdout:'Retained-tab regression', knitout:'', check:{passed:false, tests:[]}})`);
           assert.equal(await evaluate("activeTab"), tab, `${dsl} success/failure must retain ${tab}`);

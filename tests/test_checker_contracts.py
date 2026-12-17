@@ -19,6 +19,7 @@ def answer(task):
 class CheckerContractTests(unittest.TestCase):
     def test_all_current_answers_return_the_full_rubric(self):
         self.assertEqual(set(TASK_DSL), {task["task_id"] for task in RUBRICS})
+        self.assertEqual([len(task["criteria"]) for task in RUBRICS], [13, 27, 9, 34, 20, 41])
         for task in RUBRICS:
             task_id = task["task_id"]
             with self.subTest(task=task_id):
@@ -30,16 +31,16 @@ class CheckerContractTests(unittest.TestCase):
                 self.assertTrue(check["passed"], check)
                 self.assertEqual(check["total_count"], len(task["criteria"]))
                 self.assertEqual(check["total_count"], check["passed_count"])
-                self.assertCountEqual([unit["id"] for unit in check["tests"]],
-                                      [unit["id"] for unit in task["criteria"]])
+                self.assertEqual([{"id": unit["id"], "label": unit["label"]} for unit in check["tests"]],
+                                 task["criteria"])
                 for unit in check["tests"]:
                     self.assertIs(unit["passed"], True)
                     self.assertTrue(unit["label"] and unit["message"])
 
     def test_plausible_mistakes_fail_the_intended_check(self):
         changes = {
-            "vega-lite-bar-v1": ('"sum"', '"mean"', "data"),
-            "vega-lite-linked-sales-v1": ('"value": 120', '"value": 110', "controls"),
+            "vega-lite-bar-v1": ('"sum"', '"mean"', "total-books"),
+            "vega-lite-linked-sales-v1": ('"value": 120', '"value": 110', "slider-default"),
             "penrose-nested-v1": ("Subset(A, B)", "Subset(B, A)", "Subset-A-B"),
             "penrose-regions-v1": ("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3", "indexed-points"),
             "idyll-calculator-v2": ("quantity * unitPrice", "quantity + unitPrice", "reactive-results"),

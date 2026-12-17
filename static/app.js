@@ -666,7 +666,7 @@ function setStudyPhase(phase, sourceStorageScope) {
     : `knitscript-studio-source:${TASK_ID}:from-scratch-v1:${sourceStorageScope}`;
   taskPhaseBadge.hidden = !practice;
   if (practice) {
-    taskDescription.textContent = "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then open \"Checks\" to check that the test passes. When both are correct, click \"Submit.\"";
+    taskDescription.textContent = "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then click \"Submit.\" If your answer needs changes, \"Checks\" will show what to fix.";
   } else if (selectedTask) {
     renderTaskDescription(selectedTask.description);
   } else if (language === "knitscript") {
@@ -724,8 +724,8 @@ function setStudyPhase(phase, sourceStorageScope) {
   document.querySelector(".tabs").append(...tabOrder.map(name => tabs.find(tab => tab.dataset.tab === name)));
   emptyStateTitle.textContent = practice ? "Run your practice program" : "Run your code against the task";
   emptyStateMessage.textContent = practice
-    ? "Use Run, verify the output in Console output, then check Checks before submitting."
-    : "You will see a result for each requirement here before submitting.";
+    ? "Use Run to read your output in Console output. Then click Submit."
+    : "Use Run to preview your work. Submit when ready to see what needs fixing.";
   setInitialSource();
   if (!practice) telemetryInitialSource = editor.value;
   previousSource = editor.value;
@@ -789,36 +789,32 @@ function selectTab(name, logInteraction = false) {
 }
 
 function renderCheck(check) {
-  if (!check || !Array.isArray(check.tests)) {
-    testOutput.innerHTML = "";
+  testOutput.replaceChildren();
+  if (!check) {
+    testOutput.textContent = "Click Submit to see what still needs fixing.";
     return;
   }
-  testOutput.innerHTML = check.tests
-    .map(
-      (test) => `
-        <article class="test-case ${test.passed ? "passed" : "failed"}">
-          <span class="test-marker" aria-hidden="true">${test.passed ? "✓" : "×"}</span>
-          <div>
-            <h3>${escapeHtml(test.label)}</h3>
-            <p>${escapeHtml(test.message)}</p>
-          </div>
-        </article>`,
-    )
-    .join("");
+  const failures = check.tests.filter(test => !test.passed);
+  if (!failures.length) {
+    runSummary.textContent = "All checks passed.";
+    return;
+  }
+  runSummary.textContent = failures.length === 1 ? "1 thing to fix" : `${failures.length} things to fix`;
+  testOutput.innerHTML = failures.map(test => `
+    <article class="test-case failed">
+      <span class="test-marker" aria-hidden="true">×</span>
+      <h3>${escapeHtml(test.id === "execution" ? "Open Console output to review the error, then try again." : test.message || test.label)}</h3>
+    </article>`).join("");
+  selectTab("tests");
+  resultContent.parentElement.scrollTop = 0;
 }
 
-function showResult(result) {
+function showResult(result, isSubmission = false) {
   emptyState.hidden = true;
   resultContent.hidden = false;
-  const check = runOnlyTask ? null : result.check;
-  const checkPill = check
-    ? `<span class="summary-pill ${check.passed ? "success" : "error"}">${check.passed_count}/${check.total_count} tests passed</span>`
-    : "";
-
+  const check = isSubmission && !runOnlyTask && Array.isArray(result.check?.tests) ? result.check : null;
   if (isRuntimeTask) {
-    runSummary.textContent = result.ok
-      ? check ? `${check.passed_count}/${check.total_count} checks passed` : "Compiled — preview below"
-      : `${editorLanguage.textContent} execution failed`;
+    runSummary.textContent = result.ok ? "Program ran successfully." : `${editorLanguage.textContent} execution failed`;
     consoleOutput.textContent = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
     knitoutOutput.textContent = result.svg || (result.ast ? JSON.stringify(result.ast, null, 2) : "");
     visualizationOutput.replaceChildren();
@@ -840,7 +836,7 @@ function showResult(result) {
   }
 
   if (isVegaTask) {
-    runSummary.textContent = result.ok ? (runOnlyTask ? "Compiled — preview below" : `${check?.passed_count || 0}/${check?.total_count || 0} checks passed`) : "Vega-Lite evaluation failed";
+    runSummary.textContent = result.ok ? "Program ran successfully." : "Vega-Lite evaluation failed";
     consoleOutput.textContent = result.error?.message || result.stdout || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
     knitoutOutput.textContent = result.spec ? JSON.stringify(result.spec, null, 2) : "";
     visualizationOutput.replaceChildren();
@@ -860,7 +856,6 @@ function showResult(result) {
     const metrics = result.metrics || {};
     runSummary.innerHTML = [
       `<span class="summary-pill success">✓ Compiled</span>`,
-      checkPill,
       `<span class="summary-pill">${result.duration_ms ?? 0} ms</span>`,
       `<span class="summary-pill">${metrics.loops ?? 0} loops</span>`,
       `<span class="summary-pill">${metrics.stitches ?? 0} stitches</span>`,
@@ -875,7 +870,6 @@ function showResult(result) {
     const error = result.error || {};
     runSummary.innerHTML = [
       `<span class="summary-pill error">× Compile failed</span>`,
-      checkPill,
       result.duration_ms == null ? "" : `<span class="summary-pill">${result.duration_ms} ms</span>`,
       error.type ? `<span class="summary-pill">${escapeHtml(error.type)}</span>` : "",
     ].join("");
@@ -889,19 +883,13 @@ function showResult(result) {
   renderCheck(check);
 }
 
-function showPracticeResult(result) {
+function showPracticeResult(result, isSubmission) {
   emptyState.hidden = true;
   resultContent.hidden = false;
-  runSummary.innerHTML = `<span class="summary-pill ${result.passed ? "success" : "error"}">${result.passed ? "✓ Practice check passed" : "× Practice check needs revision"}</span>`;
-  renderCheck({
-    tests: [{
-      passed: result.passed,
-      label: "Print the requested message",
-      message: result.message,
-    }],
-  });
-  consoleOutput.textContent = result.output || (result.passed ? "No output." : result.message);
-  consoleOutput.classList.toggle("error", !result.passed);
+  runSummary.textContent = result.runnable ? "Program ran successfully." : "Could not run your program.";
+  consoleOutput.textContent = result.runnable ? result.output : "Use a single print statement with the text in matching quotes.";
+  consoleOutput.classList.toggle("error", !result.runnable);
+  renderCheck(isSubmission ? { tests: [result] } : null);
 }
 
 async function executePractice(mode) {
@@ -913,7 +901,7 @@ async function executePractice(mode) {
   activeButton.querySelector("span").textContent = isSubmission ? "Submitting…" : "Running…";
   try {
     const result = PracticeTask.check(editor.value);
-    showPracticeResult(result);
+    showPracticeResult(result, isSubmission);
     if (isSubmission && result.passed) {
       localStorage.setItem(practiceCompletionKey, "completed");
       const sourceStorageScope = prolificRecruitment.prolific_session_id || participantId;
@@ -969,7 +957,7 @@ async function executeSource(mode, trigger = "button") {
   runButton.disabled = true;
   submitButton.disabled = true;
   activeButton.querySelector("span").textContent = isSubmission ? "Submitting…" : "Running…";
-  compilerState.innerHTML = `<i></i> ${isSubmission ? "Checking submission" : "Running tests"}`;
+  compilerState.innerHTML = `<i></i> ${isSubmission ? "Checking submission" : "Running program"}`;
   try {
     await sessionReady;
     recordEvent(`${mode}.requested`, { trigger, source_length: submittedSource.length });
@@ -980,7 +968,8 @@ async function executeSource(mode, trigger = "button") {
       body: JSON.stringify({ source: submittedSource, session_id: telemetrySessionId, task_id: TASK_ID, dsl: language }),
     });
     const result = await response.json();
-    showResult(result);
+    showResult(result, isSubmission);
+    if (isSubmission && !result.check && !result.ok) selectTab("console");
     if (result.trace_saved === false) showToast("Compiled, but the trace could not be saved");
     const eventOutcome = isSubmission && result.submission?.passed ? "accepted" : result.ok ? "completed" : "failed";
     recordEvent(`${mode}.${eventOutcome}`, {
@@ -1020,9 +1009,9 @@ async function executeSource(mode, trigger = "button") {
         showCompletion(result);
       }
     }
-    if (isSubmission && result.submission && !result.submission.passed) showToast("Not accepted yet — review the failed tests");
   } catch (error) {
     showResult({ ok: false, error: { type: "ConnectionError", message: error.message || "Could not reach the compiler backend." } });
+    if (isSubmission) selectTab("console");
     recordEvent(`${mode}.connection_error`);
   } finally {
     setStudyControlsEnabled(!taskProgress?.completed);

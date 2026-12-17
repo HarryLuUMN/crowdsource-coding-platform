@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 from vega_task import SALES_DATA
-from ..shared.charts import chart_checks, number
+from ..shared.charts import number
 from ..shared.results import make_test, summarize
 
 
@@ -25,29 +25,40 @@ def check(result, task_id, *, source=None, platform=None):
         supplied_data = supplied_data and not inline_data(spec)
     except (ValueError, TypeError, AttributeError):
         supplied_data = False
+    if not supplied_data:
+        return summarize(task_id, [make_test("supplied-data", "Sales data", False, "Load the sales data from /sales-data.json.")])
     marks = result.get("evidence", {}).get("marks", [])
     bars = [mark for mark in marks if mark.get("type") == "rect"]
-    observed = []
-    # Evaluated position channels accept either orientation and legitimate
-    # aggregate aliases; there is no reference-answer source comparison.
-    for mark in bars:
-        channels = mark.get("channels", {})
-        x, y = channels.get("x"), channels.get("y")
-        if isinstance(x, str) and number(y):
-            observed.append((x, round(y, 6)))
-        elif isinstance(y, str) and number(x):
-            observed.append((y, round(x, 6)))
+    tests = [
+        make_test("compiles", "Your chart runs without errors.", result.get("ok"), "Fix the error shown in Console output."),
+        make_test("mark", "Your chart uses bars to show sales.", bars and len(bars) == len(marks), "Show sales using bars."),
+    ]
+    if not bars:
+        return summarize(task_id, tests)
+    # Read category and amount separately so a wrong total does not also
+    # flag the number of bars. Either horizontal or vertical bars work.
     totals = Counter()
     for row in SALES_DATA:
         totals[row["category"]] += row["sales"]
-    expected = Counter((category, total) for category, total in totals.items())
-    # Numerically correct rectangles must also be visible and separated.
-    visible = (len({mark.get("appearance", {}).get("x") for mark in bars}) > 1 or len({mark.get("appearance", {}).get("y") for mark in bars}) > 1) and all(mark.get("appearance", {}).get("width", 0) > 0 and mark.get("appearance", {}).get("height", 0) > 0 and mark.get("appearance", {}).get("opacity", 1) > 0 for mark in bars)
-    tests = chart_checks(result, task_id, bars, observed, expected, visible)["tests"]
-    tests.insert(1, make_test("supplied-data", "Supplied sales dataset", supplied_data, "Load /sales-data.json rather than supplying precomputed bars."))
+    observed = {category: [] for category in totals}
+    for mark in bars:
+        channels = mark.get("channels", {})
+        x = channels.get("x", channels.get("xc"))
+        y = channels.get("y", channels.get("yc"))
+        category, value = (x, y) if isinstance(x, str) else (y, x)
+        if isinstance(category, str) and category in observed:
+            observed[category].append(round(value, 6) if number(value) else None)
+    for category, values in observed.items():
+        tests.append(make_test(f"bar-{category.lower()}", f"There is exactly one bar for {category}.",
+                               len(values) == 1, f"Show exactly one bar for {category}."))
+    for category, total in totals.items():
+        if len(observed[category]) != 1:
+            continue
+        tests.append(make_test(f"total-{category.lower()}", f"The {category} bar shows total sales of ${total}.",
+                               observed[category] == [total], f"Add up sales for {category} to show ${total}."))
     # The normal compiler evidence omits fillOpacity/strokeOpacity. A bounded
     # scenegraph pass verifies that at least one paint channel is visible.
-    if result.get("ok") is True and supplied_data:
+    if result.get("ok") is True:
         try:
             root = Path(platform or os.environ.get("CROWDCODE_PLATFORM_ROOT", Path(__file__).resolve().parents[2] / "crowdsource-code-platform")).resolve()
             completed = subprocess.run(
@@ -56,10 +67,10 @@ def check(result, task_id, *, source=None, platform=None):
                 text=True, capture_output=True, timeout=20, check=False,
             )
             output = json.loads(completed.stdout)
-            paint = next((test for test in output.get("tests", []) if test["id"] == "visible-bars"), None)
-            if completed.returncode or paint is None:
-                raise ValueError("Could not verify the rendered bar paint.")
-            tests.append(paint)
-        except (ValueError, TypeError, OSError, subprocess.TimeoutExpired) as error:
-            tests.append(make_test("visible-bars", "Visible category bars", False, str(error)))
+            rendered = output.get("tests", [])
+            if completed.returncode or not rendered:
+                raise ValueError("Missing chart result.")
+            tests.extend(rendered)
+        except (ValueError, TypeError, OSError, subprocess.TimeoutExpired):
+            tests.append(make_test("runtime", "Chart preview", False, "We could not check your chart. Try running it again."))
     return summarize(task_id, tests)

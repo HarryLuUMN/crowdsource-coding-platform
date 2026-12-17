@@ -124,6 +124,11 @@ async function main() {
     await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", "Aggregated Vega-Lite chart did not render", 25000);
     await waitFor("!!document.querySelector('#visualizationOutput iframe').contentDocument?.querySelector('svg')", "Vega-Lite chart preview is missing SVG");
     assert.equal(await evaluate("document.querySelector('#visualizationOutput iframe').contentDocument.querySelector('#error').textContent"), "");
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+    await evaluate("executeSource('submit')");
+    assert.equal(await evaluate("activeTab"), "tests");
+    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 1);
+    assert.match(await evaluate("document.querySelector('#testOutput .failed').textContent"), /title/);
     await navigate(`${base}/penrose${parameters}`);
     await enterSource("Set A, B\nSubset(A, B)\nAutoLabel All");
     await evaluate("document.querySelector('#runButton').click()");

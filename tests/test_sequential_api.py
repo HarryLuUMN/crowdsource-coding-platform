@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -49,6 +50,12 @@ class SequentialApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertFalse(failure['submission']['passed'])
         self.assertTrue(failure['trace_saved'])
+        session_dir = server.get_trace_store()._session_dir(first)
+        saved = json.loads((session_dir / 'submissions' / (failure['submission']['submission_id'] + '.json')).read_text())
+        execution = json.loads((session_dir / 'executions' / saved['execution_id'] / 'result.json').read_text())
+        self.assertEqual({True, False}, {unit['passed'] for unit in failure['check']['tests']})
+        self.assertEqual(saved['check'], failure['check'])
+        self.assertEqual(execution['compiler_result']['check'], saved['check'])
         self.assertEqual(self.progress()['current_task_id'], TASKS[0])
         with patch.object(server.get_trace_store(), 'record_execution', side_effect=OSError('execution save unavailable')):
             self.assertEqual(self.submit(0, first)[0], 500)

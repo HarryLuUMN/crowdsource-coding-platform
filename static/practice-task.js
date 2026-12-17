@@ -16,6 +16,7 @@
     const passed = Boolean(match && match[2] === expectedOutput);
     return {
       passed,
+      runnable: Boolean(match),
       output: match ? match[2] : "",
       message: passed
         ? "Your program prints the requested message."

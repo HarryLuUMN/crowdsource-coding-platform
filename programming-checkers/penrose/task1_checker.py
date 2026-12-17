@@ -1,10 +1,9 @@
 """Check named nested sets using declarations and the rendered geometry."""
-from ..shared.geometry import diagram_checks, relation_test
+from ..shared.geometry import relation_test
 from ..shared.results import make_test, summarize
 
 
 def check(result, task_id, *, source=None, platform=None):
-    # Source alone cannot prove that labels and relationships actually rendered.
     compiled = isinstance(result, dict) and result.get("ok") is True
     evidence = result.get("evidence", {}) if compiled else {}
     valid = (
@@ -16,28 +15,42 @@ def check(result, task_id, *, source=None, platform=None):
                 and all(isinstance(arg, str) for arg in item["args"])
                 for item in evidence.get("predicates", []))
     )
-    required = {"A": "Set", "B": "Set", "C": "Set"}
-    relationships = [("Subset", "A", "B"), ("Subset", "B", "C")]
-    tests = [make_test("compiled", "Successful diagram compilation", compiled and valid,
-                       "Run a valid Substance program using the supplied Domain and Style.")]
+    tests = [make_test("compiled", "Your diagram runs without errors.", compiled and valid,
+                       "Fix the error and run your diagram again.")]
     if not valid:
         return summarize(task_id, tests)
 
-    # Require explicit predicates and matching circles. The shared geometry
-    # helper tolerates 0.5 units of numerical layout noise.
-    tests.extend(diagram_checks(result, task_id, required, relationships)["tests"])
-    tests.append(make_test("object-set", "Exactly the three requested sets", evidence["objects"] == required,
-                           "Declare only the requested sets A, B, and C."))
-    tests.append(make_test("visible-labels", "Nonempty labels", all(
-        isinstance(evidence["labels"].get(name), str) and evidence["labels"][name].strip()
-        for name in required
-    ), "Give A, B, and C nonempty labels."))
-    # Additional declarations must not contradict the requested nesting.
+    groups = {"A": "classroom", "B": "grade", "C": "school"}
+    circles = {name for name in groups if evidence["objects"].get(name) == "Set" and name in evidence["shapes"]}
+    for name, group in groups.items():
+        tests.append(make_test(f"circle-{name}", f"A circle represents the {group} ({name}).",
+                               name in circles,
+                               f"Create a set named {name} for the {group}."))
+    for name, group in groups.items():
+        if name not in circles:
+            continue
+        label = evidence["labels"].get(name)
+        tests.append(make_test(f"label-{name}", f"The {group} circle is labeled {name}.",
+                               isinstance(label, str) and label.strip() == name,
+                               f"Label the {group} circle {name}."))
+
+    # Require both the stated relationship and the actual nesting, even if
+    # a missing third circle leaves only one pair available to check.
     predicates = {(item["name"], tuple(item["args"])) for item in evidence["predicates"]}
-    consistent = all(name in {"Subset", "In", "NotIn", "Disjoint", "Intersecting"}
-                     and first in required and second in required
-                     and relation_test(name, first, second, True, predicates, evidence["shapes"])["passed"]
-                     for name, (first, second) in predicates)
-    tests.append(make_test("consistent-relations", "All declared relationships agree with the geometry", consistent,
-                           "Remove additional relationships that contradict the nesting."))
+    required = {("Subset", ("A", "B")), ("Subset", ("B", "C"))}
+    for inner, outer in (("A", "B"), ("B", "C")):
+        if inner not in circles or outer not in circles:
+            continue
+        relation = relation_test("Subset", inner, outer, True, predicates, evidence["shapes"])
+        tests.append(make_test(relation["id"],
+                               f"The {groups[inner]} circle ({inner}) is completely inside the {groups[outer]} circle ({outer}).",
+                               relation["passed"], f"Place circle {inner} completely inside circle {outer}."))
+
+    if evidence["objects"].keys() - groups.keys():
+        tests.append(make_test("object-set", "Only the three requested groups appear.", False,
+                               "Keep just the classroom, grade, and school circles."))
+    if any(not relation_test(name, a, b, True, predicates, evidence["shapes"])["passed"]
+           for name, (a, b) in predicates - required):
+        tests.append(make_test("consistent-relations", "The circles fit together as described.", False,
+                               "Remove any statements that conflict with the classroom, grade, and school arrangement."))
     return summarize(task_id, tests)

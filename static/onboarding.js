@@ -12,9 +12,9 @@
       ["#taskDescription", "Read the task requirements", "Start each task with a blank editor. Plan for about 20 minutes on the easy task and 40 minutes on the hard task."],
       ["#sourceEditor", "Write your program here", "You can edit and run your code as many times as needed before submitting."],
       [".documentation-panel", "Use the provided learning materials", "Consult the Documentation and Tutorial while programming. Follow the independent-work rules shown above the editor."],
-      ["#runButton", "Run to check your work", `Run executes your program and displays feedback. Read Console output, review ${previewLabel}, and open Checks to identify what needs revision. Running does not submit your answer.`],
-      ["[data-tab='tests']", "Check every requirement", "A program can run successfully without satisfying the task. Your solution passes when all task checks pass. If a check fails, revise your program and run it again."],
-      ["#submitButton", "Submit when you are ready", "Submit checks your current program again. If it passes, your code and trace are saved before the next task opens. If it fails, stay on the current task and keep revising. After the second task, follow the completion instructions."]
+      ["#runButton", "Run to check your work", `Use Run to try your program. Read Console output for errors and open ${previewLabel} to see your work. You can run as often as you like.`],
+      ["[data-tab='tests']", "Get feedback after submitting", "If your submission needs changes, Checks opens automatically and shows only what you still need to fix. Revise your work and submit again."],
+      ["#submitButton", "Submit when you are ready", "Submit checks your current program against the task requirements. If it passes, your code and trace are saved before the next task opens. If it fails, stay on the current task and keep revising. After the second task, follow the completion instructions."]
     ];
     const steps = definitions.map(([selector, title, description]) => {
       let element = document.querySelector(selector);
