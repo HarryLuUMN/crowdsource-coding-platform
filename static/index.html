@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/vendor/introjs.css" />
     <link rel="stylesheet" href="/styles.css?v=29" />
-    <link rel="stylesheet" href="/onboarding.css?v=3" />
+    <link rel="stylesheet" href="/onboarding.css?v=4" />
   </head>
   <body>
     <div hidden>
@@ -26,7 +26,7 @@
           <div class="task-copy">
             <span class="task-phase-badge" id="taskPhaseBadge" hidden>Practice · not part of the study</span>
             <div class="task-title-row"><h1>Task Description</h1><button id="howItWorksButton" class="ghost-button" type="button">Launch User Onboarding</button></div>
-            <div id="onboardingNotice" class="onboarding-notice" role="status" hidden>Complete the guide before starting Task 1. If it did not load, reload this page and retry. <button id="onboardingRetryButton" type="button" class="ghost-button">Start guide</button></div>
+            <div id="onboardingNotice" class="onboarding-notice" role="status" hidden>Open the guide to finish it or skip ahead to Task 1. If it doesn't open, reload this page. <button id="onboardingRetryButton" type="button" class="ghost-button">Start guide</button></div>
             <div class="task-selectors">
               <label>Language <select id="languageSelect" disabled><option value="vega-lite">Vega-Lite</option><option value="idyll">Idyll</option><option value="penrose">Penrose</option></select></label>
               <label id="taskDropdown">Task <select id="taskSelect" disabled></select></label>
@@ -170,7 +170,7 @@
     <script src="/practice-task.js?v=3" defer></script>
     <script src="/task-catalog.js" defer></script>
     <script src="/vendor/introjs.js" defer></script>
-    <script src="/onboarding.js?v=7" defer></script>
+    <script src="/onboarding.js?v=8" defer></script>
     <script src="/app.js?v=45" defer></script>
   </body>
 </html>

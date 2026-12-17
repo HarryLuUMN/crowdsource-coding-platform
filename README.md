@@ -159,7 +159,7 @@ STUDIO_URL=http://127.0.0.1:8000 node tests/sequential_browser.cjs
 
 ## Participant interface guide
 
-Intro.js 8.6.0 provides a seven-step guide after practice and before the first formal task on each DSL path. It explains levels, task requirements, editing, supplied documentation, Run, passing checks and Submit/save/advance. Participants must finish the guide before formal controls and telemetry start. Closing or failing to load the guide leaves a retry notice. Completion is remembered locally by participant, DSL, study and session; later tasks do not repeat the guide automatically.
+Intro.js 8.6.0 provides a seven-step guide after practice and before the first formal task on each DSL path. Participants can choose “Skip and Start Task 1” at any step or finish the guide with “Start Task 1”. Either action enables the editor and starts formal recording. Pressing Escape or failing to load the guide leaves a retry notice. The browser remembers either start action for this participant, DSL, study and session.
 
 “Launch User Onboarding” beside Task Description opens the guide during practice and reopens it during formal tasks without changing source, running programs or submitting work. During replay, formal event recording pauses and client elapsed time excludes the guide duration; server wall-clock timestamps remain unchanged. Practice and required onboarding never create formal sessions through the periodic uploader. Intro.js is served locally, without a CDN; `npm run build` copies its JS, CSS and AGPL license into generated vendor assets. Editor CSP permits inline style attributes required for tooltip positioning while retaining same-origin scripts and no inline script execution.
 

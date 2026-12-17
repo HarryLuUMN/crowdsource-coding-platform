@@ -133,6 +133,7 @@ async function main() {
     assert.equal(await evaluate("currentStudyPhase"), 'practice');
     assert.equal(await evaluate("formalSessionReady"), false);
     await screenshot('manual-practice');
+    assert.equal(await evaluate("document.querySelector('.introjs-skipbutton').textContent"), "Close");
     await evaluate("document.querySelector('.introjs-skipbutton').click()");
     await waitFor("!onboardingActive && !document.querySelector('#runButton').disabled", "Closing practice tutorial must restore practice");
     await delay(2200);
@@ -191,6 +192,7 @@ async function main() {
     await waitFor("onboardingActive && !!document.querySelector('.introjs-tooltip')", "Replay must open");
     await delay(2000);
     assert.equal(await evaluate("document.querySelector('#sourceEditor').value"),draft);
+    assert.equal(await evaluate("document.querySelector('.introjs-skipbutton').textContent"), "Close");
     await evaluate("document.querySelector('.introjs-skipbutton').click()");
     await waitFor("!onboardingActive && !document.querySelector('#runButton').disabled", "Closing replay must restore controls");
     const elapsedAfter=await evaluate("performance.now()-telemetryStartedAt");
@@ -218,12 +220,12 @@ async function main() {
     assert.equal(mutations().length,beforeFailure,"Missing library must not start a formal trace");
     await evaluate("window.StudioOnboarding=window.savedOnboarding; document.querySelector('#onboardingRetryButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip')", "Retry must reopen guide");
-    await evaluate("document.querySelector('.introjs-skipbutton').click()");
-    await waitFor("!onboardingActive && !document.querySelector('#onboardingNotice').hidden", "Cancelled required guide must remain gated");
+    for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27},sessionId);
+    await waitFor("!onboardingActive && !document.querySelector('.introjs-tooltip') && !document.querySelector('#onboardingNotice').hidden", "Escape must dismiss the guide without starting a task");
     assert.equal(await evaluate("formalSessionReady"),false);
     await evaluate("document.querySelector('#onboardingRetryButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip')", "Required guide can be retried after closing");
-    for(let step=0;step<7;step++) await next();
+    await completeTour();
     await waitFor("formalSessionReady && !onboardingActive && !document.querySelector('#runButton').disabled", "Retried guide must unlock task");
     for (const dsl of ['vega-lite', 'idyll', 'penrose']) {
       await navigate(`${base}/${dsl}?preview=1&PROLIFIC_PID=console-${dsl}-${Date.now()}`);
@@ -239,8 +241,15 @@ async function main() {
         await evaluate("document.querySelector('#documentationSearch').value = 'TextInput'; searchDocumentation()");
         assert.equal(await evaluate("documentationMatches.length > 0"), true, 'Idyll documentation must be searchable');
       }
-      await completeTour();
-      await waitFor("formalSessionReady && !document.querySelector('#runButton').disabled", `${dsl} formal task must become ready`);
+      const skipStep = {'vega-lite': 1, idyll: 4, penrose: 7}[dsl];
+      for (let step=1; step<skipStep; step++) await next();
+      assert.equal(await evaluate("document.querySelector('.introjs-skipbutton').textContent"), "Skip and Start Task 1");
+      const beforeSkip = mutations().length;
+      await evaluate("document.querySelector('.introjs-skipbutton').click()");
+      await waitFor("formalSessionReady && telemetrySessionId && !onboardingActive && !editor.disabled && !runButton.disabled && !submitButton.disabled", `${dsl} skip must start the formal task`);
+      assert.equal(await evaluate("document.activeElement === editor && document.querySelector('#onboardingNotice').hidden"), true);
+      assert.equal(await evaluate("localStorage.getItem(onboardingStorageKey())"), "completed");
+      assert.equal(mutations().slice(beforeSkip).filter(request => new URL(request.url).pathname === '/api/sessions').length, 1);
       for (const width of [2200, 1100, 700]) {
         await send('Emulation.setDeviceMetricsOverride', {width,height:1000,deviceScaleFactor:1,mobile:false}, sessionId);
         assert.equal(await evaluate(`(() => {

@@ -27,6 +27,19 @@
   width: auto;
   padding: 12px;
 }
+.task-start-guide .introjs-tooltip-title {
+  width: 100%;
+  padding-right: 0;
+}
+.task-start-guide .introjs-skipbutton {
+  position: static;
+  height: auto;
+  line-height: 1.5;
+  padding: 5px 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .studio-onboarding-tooltip .introjs-tooltipbuttons {
   border-top-color: var(--line);
   padding: 14px 20px;

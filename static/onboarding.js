@@ -30,7 +30,7 @@
       if (isAction) target.classList.add("studio-onboarding-action");
     };
     const previousFocus = document.activeElement;
-    let completed = false;
+    let startTask = false;
     pendingTour = new Promise(resolve => {
       let settled = false;
       const finish = success => {
@@ -46,11 +46,11 @@
       try {
         activeTour = intro.tour().setOptions({
           steps,
-          tooltipClass: "studio-onboarding-tooltip",
+          tooltipClass: required ? "studio-onboarding-tooltip task-start-guide" : "studio-onboarding-tooltip",
           highlightClass: "studio-onboarding-highlight",
           nextLabel: "Next",
           prevLabel: "Back",
-          skipLabel: "Close",
+          skipLabel: required ? "Skip and Start Task 1" : "Close",
           doneLabel: required ? "Start Task 1" : "Back to task",
           showProgress: true,
           showBullets: false,
@@ -66,8 +66,11 @@
         });
         document.body.classList.add("studio-onboarding-active");
         activeTour.onAfterChange(highlightAction);
-        activeTour.onComplete((_step, reason) => { completed = reason === "done" || reason === "end"; });
-        activeTour.onExit(() => finish(completed));
+        activeTour.onSkip(() => { startTask = required; });
+        activeTour.onComplete((_step, reason) => {
+          if (reason === "done" || reason === "end") startTask = true;
+        });
+        activeTour.onExit(() => finish(startTask));
         Promise.resolve(activeTour.start()).catch(() => finish(false));
       } catch (_error) {
         if (activeTour) Promise.resolve(activeTour.exit(true)).catch(() => {});
