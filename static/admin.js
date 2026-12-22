@@ -301,9 +301,21 @@ async function renderTimeline() {
     tabContent.append(element("p", "list-message", "No events recorded."));
     return;
   }
+  const copies = new Map();
   state.events.forEach((event) => {
     const row = recordRow(`#${event.seq}`, event.type || "unknown", formatDate(event.client_timestamp), `${event.elapsed_ms ?? "—"} ms`);
-    if (event.type === "editor.paste") showPasteSource(row, event.payload?.paste_source);
+    if (event.type === "clipboard.copy") {
+      showPasteSource(row, event.payload);
+      if (event.payload?.copy_event_id) copies.set(event.payload.copy_event_id, event.seq);
+    }
+    if (event.type === "editor.paste") {
+      const paste = event.payload?.paste_source;
+      showPasteSource(row, paste);
+      const copySeq = copies.get(paste?.copy_event_id);
+      if (copySeq !== undefined) {
+        row.querySelector(".record-main").append(element("span", "", `Copied at event #${copySeq}`));
+      }
+    }
     row.addEventListener("click", () => setInspector(`Event #${event.seq}`, event, event.type || "unknown"));
     tabContent.append(row);
   });
