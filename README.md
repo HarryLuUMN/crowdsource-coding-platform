@@ -52,11 +52,13 @@ The event stream records semantic edits (inserted/deleted text and offsets), pas
 
 In the research dashboard, open Timeline or Replay steps and look for a paste. Formal editor events store `payload.paste_source` in `editor.paste`. Replay labels expose the same object as `pasteSource` on `PASTE_CODE`. Older records without this field display as Unknown.
 
-The browser compares pasted plain text with the latest copy or cut observed in the current page, normalizing line endings. A match records `documentation`, `task_description`, `provided_article`, `editor`, or `platform_ui`, plus the page path, nearest documentation heading when available, copy method and elapsed seconds. The comparison text stays in page memory. The existing edit trace still records inserted and deleted text.
+The browser compares pasted plain text with the latest copy or cut observed in the current page, normalizing line endings. A match records `documentation`, `task_description`, `provided_article`, `editor`, or `platform_ui`, plus the page path, nearest documentation heading when available, copy method and elapsed seconds. A formal `clipboard.copy` event records location metadata and a `copy_event_id`. A matched paste includes that ID, the copied text and up to 120 UTF-16 units of surrounding text on each side. The tracker keeps the latest selection in page memory. It does not save the selected text in the copy event itself.
+
+Line numbers start at 1 and count explicit newlines within the named paragraph, code block, article or editor. Screen wrapping has no effect. Offsets are zero-based UTF-16 positions with an exclusive end. For a selection spanning blocks, each endpoint is relative to its own block. Timeline links to the copy by event number and highlights the selection in context.
 
 `external` means no internal match. Reloads, other tabs, sandboxed content, and changes to copied text can cause missed matches. Identical text copied elsewhere can produce a false match. Never interpret this field alone as evidence of outside assistance.
 
-On entering a new formal session after Python practice, the manifest includes `client.practice_paste_sources` with attribution and timestamps only. Practice metadata is lost if the page closes or reloads before that transition.
+On entering a new formal session after Python practice, the manifest includes `client.practice_paste_sources` with timestamps and the same matched text and context. See Overview for these pastes. Practice metadata is lost if the page closes or reloads before that transition.
 
 
 Event uploads are idempotent by event identity. If a browser retries a batch after losing the response, the server accepts any unseen suffix and ignores matching events already stored without creating sequence gaps.

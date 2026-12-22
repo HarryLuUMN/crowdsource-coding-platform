@@ -1,44 +1,45 @@
-function trackPasteSource(editor, documentationFrame) {
+function trackPasteSource(editor, documentationFrame, recordEvent) {
   let lastCopy = null;
   let pendingPaste = null;
   const practice = [];
   const normalize = text => text.replace(/\r\n?/g, "\n");
 
   // Keep only the latest internal selection in memory. Never poll the clipboard.
-  function remember(text, source, copyMethod, sourcePage = location.pathname, section = null) {
-    if (!text) return;
-    lastCopy = {
-      text: normalize(text),
-      time: Date.now(),
-      details: { source, source_page: sourcePage, source_section: section, copy_method: copyMethod },
+  function remember(selection, source, copyMethod, page = document) {
+    if (!selection?.text) return;
+    const { text, source_element, source_end_element, source_section, source_start_offset,
+      source_end_offset, source_line_start, source_line_end, source_context } = selection;
+    const details = {
+      source, copy_method: copyMethod, copy_event_id: crypto.randomUUID(),
+      source_page: page.location.pathname, source_title: page.title,
+      source_element, source_end_element, source_section, source_start_offset,
+      source_end_offset, source_line_start, source_line_end,
     };
+    lastCopy = { text: normalize(text), time: Date.now(), details, source_context };
+    recordEvent("clipboard.copy", details);
+  }
+
+  function rememberButton(text, source, label) {
+    const position = copyPosition(label, text, 0, label, text, text.length);
+    remember({ text, ...position }, source, "button");
   }
 
   function capture(event) {
-    const doc = event.target.ownerDocument || event.target;
-    const selection = doc.getSelection();
-    const node = selection?.rangeCount ? selection.getRangeAt(0).startContainer : event.target;
-    const element = node.nodeType === 1 ? node : node.parentElement;
-    let text = selection?.toString();
-    if (typeof event.target.selectionStart === "number") {
-      text = event.target.value.slice(event.target.selectionStart, event.target.selectionEnd);
-    }
-    if (!text || event.defaultPrevented) return;
-    if (doc !== document) {
-      let section = null;
-      for (const heading of doc.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
-        if (heading.contains(node) || (heading.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-          section = heading.textContent.trim().slice(0, 200);
-        }
-      }
-      remember(text, "documentation", event.type, doc.location.pathname, section);
+    const doc = event.currentTarget;
+    const selection = copyLocation(event);
+    if (!selection?.text) {
+      lastCopy = null;
       return;
     }
+    const node = doc.getSelection()?.rangeCount ? doc.getSelection().getRangeAt(0).startContainer : event.target;
+    const element = node.nodeType === 1 ? node : node.parentElement;
     let source = "platform_ui";
-    if (event.target === editor) source = "editor";
+    if (doc !== document) source = "documentation";
+    else if (event.target === editor) source = "editor";
     else if (element?.closest("#taskArticle")) source = "provided_article";
     else if (element?.closest(".task-guide")) source = "task_description";
-    remember(text, source, event.type);
+    if (source === "platform_ui") selection.source_section = null;
+    remember(selection, source, event.type, doc);
   }
 
   function bind(doc) {
@@ -58,6 +59,8 @@ function trackPasteSource(editor, documentationFrame) {
     }
     return {
       ...lastCopy.details,
+      source_text: lastCopy.text,
+      source_context: lastCopy.source_context,
       matched_copy: true,
       confidence: "text_match",
       copy_to_paste_seconds: Math.max(0, Date.now() - lastCopy.time) / 1000,
@@ -76,5 +79,5 @@ function trackPasteSource(editor, documentationFrame) {
     return result;
   }
 
-  return { remember, consume, practice };
+  return { remember, rememberButton, consume, practice };
 }

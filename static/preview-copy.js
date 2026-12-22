@@ -1,6 +1,6 @@
 document.addEventListener("copy", event => {
-  const text = document.getSelection()?.toString();
-  if (text && !event.defaultPrevented) {
-    parent.postMessage({ type: "preview.copy", text }, location.origin);
+  const selection = copyLocation(event);
+  if (selection?.text && parent !== window) {
+    parent.postMessage({ type: "preview.copy", selection }, location.origin);
   }
 });

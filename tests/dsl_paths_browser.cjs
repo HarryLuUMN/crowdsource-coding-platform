@@ -106,6 +106,26 @@ async function main() {
     await navigate(`${base}/idyll${parameters}&task=penrose-regions-v1`);
     await assertTaskSet("idyll", "idyll-calculator-v2");
     await waitFor("documentationFrame.contentDocument?.querySelector('h2') != null", "Documentation not ready");
+    await evaluate(`(() => {
+      const doc = documentationFrame.contentDocument;
+      const code = doc.querySelectorAll("pre code")[1].firstChild;
+      const range = doc.createRange();
+      range.setStart(code, code.data.indexOf("[derived"));
+      range.setEnd(code, code.data.indexOf("Diameter =") - 1);
+      documentationFrame.contentWindow.focus();
+      doc.getSelection().removeAllRanges();
+      doc.getSelection().addRange(range);
+    })()`);
+    await send("Input.dispatchKeyEvent", {type: "rawKeyDown", commands: ["Copy"]}, sessionId);
+    await evaluate("editor.focus()");
+    await send("Input.dispatchKeyEvent", {type: "rawKeyDown", commands: ["Paste"]}, sessionId);
+    const pasted = await evaluate("pendingEvents.filter(event => event.type === 'editor.paste').at(-1)?.payload.paste_source");
+    assert.equal(pasted.source_element, "Code block 2");
+    assert.equal(pasted.source_line_start, 2);
+    assert.equal(pasted.source_line_end, 3);
+    assert.equal(pasted.source_text, await evaluate("editor.value"));
+    assert.ok(pasted.source_context.before.includes("radius"));
+    assert.ok(pasted.source_context.after.includes("Diameter"));
     const origins = await evaluate(`(() => {
       function copy(node) {
         const doc = node.ownerDocument;
@@ -134,7 +154,13 @@ async function main() {
     })()`);
     assert.equal(origins.docs.source_page, "/idyll-guide.html");
     assert.ok(origins.docs.source_section);
+    assert.equal(origins.docs.source_text, origins.docs.source_section);
+    assert.equal(origins.article.source_element, "Provided article");
+    assert.equal(origins.article.source_line_start, 1);
+    assert.ok(origins.article.source_line_end > 1);
     assert.equal(origins.internal.copy_method, "cut");
+    assert.equal(origins.internal.source_text, "article.idyll");
+    assert.equal(origins.other.source_text, undefined);
     assert.equal(origins.other.matched_copy, false);
     assert.deepEqual(Object.values(origins).map(item => item.source),
       ["documentation", "task_description", "provided_article", "platform_ui", "editor", "external"]);

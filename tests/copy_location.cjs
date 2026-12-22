@@ -1,0 +1,50 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { JSDOM } = require("jsdom");
+const { window } = new JSDOM(`<h2>Examples</h2><p>repeat</p><p>repeat</p>
+  <pre>repeat\n<code>repeat\nnext</code> line</pre><textarea id="sourceEditor">🍏\nrepeat\nrepeat</textarea>`,
+  { runScripts: "outside-only", url: "https://example.test/docs" });
+const doc = window.document;
+const read = name => fs.readFileSync("static/" + name + ".js", "utf8");
+const track = window.eval(read("copy-location") + read("paste-source") + "\ntrackPasteSource");
+const editor = doc.querySelector("textarea");
+const copies = [];
+const tracker = track(editor, doc.createElement("iframe"), (type, details) => copies.push(details));
+function select(first, start, last, end) {
+  const range = doc.createRange();
+  range.setStart(first, start);
+  range.setEnd(last, end);
+  const selection = doc.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  first.parentElement.dispatchEvent(new window.Event("copy", { bubbles: true }));
+  return tracker.consume({data: selection.toString()});
+}
+const paragraph = doc.querySelectorAll("p")[1].firstChild;
+assert.equal(select(paragraph, 1, paragraph, 5).source_element, "Paragraph 2");
+const code = doc.querySelector("code").firstChild;
+const snippet = select(code, 0, code, 11);
+assert.equal(snippet.source_element, "Code block 1");
+assert.equal(snippet.source_text, "repeat\nnext");
+assert.equal(snippet.source_start_offset, 7);
+assert.equal(snippet.source_end_offset, 18);
+assert.equal(snippet.source_line_start, 2);
+assert.equal(snippet.source_line_end, 3);
+assert.equal(snippet.source_context.before, "repeat\n");
+assert.equal(snippet.source_context.after, " line");
+assert.equal(snippet.copy_event_id, copies.at(-1).copy_event_id);
+assert.equal(copies.at(-1).source_text, undefined);
+assert.equal(tracker.consume({data: "repeat\r\nnext"}).copy_event_id, snippet.copy_event_id);
+const span = select(paragraph, 0, code, 6);
+assert.equal(span.source_end_element, "Code block 1");
+assert.equal(span.source_line_end, 2);
+editor.setSelectionRange(10, 16);
+editor.dispatchEvent(new window.Event("cut", { bubbles: true }));
+editor.value = "";
+const cut = tracker.consume({data: "repeat"});
+assert.equal(cut.source_line_start, 3);
+assert.equal(cut.source_start_offset, 10);
+assert.equal(cut.source_context.before, "🍏\nrepeat\n");
+assert.equal(tracker.consume({data: "other"}).source, "external");
+tracker.rememberButton("first\nsecond\n", "provided_article", "Provided article");
+assert.equal(tracker.consume({data:"first\nsecond\n"}).source_line_end, 2);

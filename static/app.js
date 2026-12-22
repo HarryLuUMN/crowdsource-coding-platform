@@ -1031,7 +1031,7 @@ async function executeSource(mode, trigger = "button") {
   }
 }
 
-const pasteTracker = trackPasteSource(editor, documentationFrame);
+const pasteTracker = trackPasteSource(editor, documentationFrame, recordEvent);
 const editorHistory = createEditorHistory(editor, [runButton, submitButton]);
 editor.addEventListener("input", (event) => {
   const currentSource = editor.value;
@@ -1080,7 +1080,7 @@ resetButton.addEventListener("click", () => {
 copyButton.addEventListener("click", async () => {
   const text = knitoutOutput.textContent;
   await navigator.clipboard.writeText(text);
-  pasteTracker.remember(text, "platform_ui", "button");
+  pasteTracker.rememberButton(text, "platform_ui", "Compiled output");
   recordEvent("output.knitout_copied", { character_count: knitoutOutput.textContent.length });
   showToast("Knitout copied");
 });
@@ -1088,7 +1088,7 @@ document.querySelector("#copyTaskArticle").addEventListener("click", async () =>
   try {
     const text = document.querySelector("#taskArticleText").textContent;
     await navigator.clipboard.writeText(text);
-    pasteTracker.remember(text, "provided_article", "button");
+    pasteTracker.rememberButton(text, "provided_article", "Provided article");
     recordEvent("task.article_copied", { task_id: TASK_ID });
     showToast("Article copied. Paste it into the editor and add your interactions.");
   } catch (_) {
@@ -1320,8 +1320,8 @@ taskSelect.addEventListener("change", async () => {
 window.addEventListener("message", event => {
   const frame = visualizationOutput.querySelector("iframe");
   if (!frame || event.source !== frame.contentWindow) return;
-  if (event.data?.type === "preview.copy" && typeof event.data.text === "string") {
-    pasteTracker.remember(event.data.text, "platform_ui", "copy", new URL(frame.src).pathname);
+  if (event.data?.type === "preview.copy" && typeof event.data.selection?.text === "string") {
+    pasteTracker.remember(event.data.selection, "platform_ui", "copy", { location: new URL(frame.src), title: frame.title });
     return;
   }
   if (language === "idyll" && event.origin === "null" && event.data?.type === "idyll.close_expanded") {
