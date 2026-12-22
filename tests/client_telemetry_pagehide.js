@@ -31,6 +31,7 @@ let rejectEventUploads = false;
 let rejectSessionCreation = false;
 let rejectEndSession = false;
 let reportMissingSession = false;
+let eventConflict = false;
 let uuidCounter = 0;
 const context = {
   Blob,
@@ -52,6 +53,9 @@ const context = {
     }
     if (url === "/api/sessions/end") {
       return { ok: !rejectEndSession, status: rejectEndSession ? 503 : 200, json: async () => ({}), text: async () => "" };
+    }
+    if (url === "/api/events" && eventConflict) {
+      return { ok: false, status: 400, text: async () => "Sequence conflict" };
     }
     if (url === "/api/events" && reportMissingSession) {
       reportMissingSession = false;
@@ -198,6 +202,13 @@ async function run() {
   assert.equal(context.__telemetryTest.pendingEvents.length, 0, "restored events must upload after connectivity returns");
 
   context.__telemetryTest.recordEvent("editor.edit", { inserted_text: "before server restart" });
+  const originalSession = context.__telemetryTest.getSessionId();
+  eventConflict = true;
+  assert.equal(await context.__telemetryTest.flushEvents(), false);
+  assert.equal(context.__telemetryTest.simulateReload(), true);
+  assert.equal(context.__telemetryTest.getSessionId(), originalSession);
+  assert.equal(context.__telemetryTest.pendingEvents.length, 1, "a conflict must preserve unsent events");
+  eventConflict = false;
   reportMissingSession = true;
   await context.__telemetryTest.flushEvents();
   assert.match(context.__telemetryTest.getSessionId(), /^recovered-/, "a missing server session must be replaced");

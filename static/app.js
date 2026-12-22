@@ -449,7 +449,7 @@ async function flushEvents() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ session_id: telemetrySessionId, batch_id: batchId, events }),
         });
-        if (response.status === 400 || response.status === 404) {
+        if (response.status === 404) {
           await response.text();
           if (await recoverMissingTelemetrySession()) continue;
           return false;

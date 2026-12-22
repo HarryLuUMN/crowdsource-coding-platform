@@ -29,7 +29,7 @@ from study_progress import task_progress, assert_task_unlocked
 from programming_checkers import check_task
 from documentation import render_documentation
 from trace_admin import TraceAdminRepository
-from trace_store import TraceStore, utc_now
+from trace_store import SessionConflict, TraceStore, utc_now
 
 ROOT = Path(__file__).resolve().parent
 STATIC_DIR = ROOT / "static"
@@ -40,10 +40,13 @@ MAX_REQUEST_BYTES = 1024 * 1024
 MAX_SOURCE_CHARS = 100_000
 COMPILE_TIMEOUT_SECONDS = 25
 MAX_CONCURRENT_COMPILES = 2
+MAX_WAITING_COMPILES = 16
+COMPILE_QUEUE_TIMEOUT_SECONDS = 30
 ADMIN_COOKIE_NAME = "knitscript_admin"
 ADMIN_SESSION_SECONDS = 12 * 60 * 60
 TRACE_STORAGE_DIR = Path(os.environ.get("TRACE_STORAGE_DIR", ROOT / "data" / "traces"))
 _compile_slots = threading.BoundedSemaphore(MAX_CONCURRENT_COMPILES)
+_waiting_slots = threading.BoundedSemaphore(MAX_WAITING_COMPILES)
 _trace_store: TraceStore | None = None
 _trace_store_lock = threading.Lock()
 
@@ -87,6 +90,22 @@ def _valid_admin_cookie(cookie_value: str | None, token: str) -> bool:
     return hmac.compare_digest(signature, expected)
 
 
+def _acquire_compile_slot() -> bool:
+    if not _waiting_slots.acquire(blocking=False):
+        return False
+    try:
+        return _compile_slots.acquire(timeout=COMPILE_QUEUE_TIMEOUT_SECONDS)
+    finally:
+        _waiting_slots.release()
+
+
+def _queue_busy() -> tuple[int, dict[str, Any]]:
+    return HTTPStatus.TOO_MANY_REQUESTS, {
+        "ok": False,
+        "error": {"type": "QueueBusy", "message": "The server is busy. Your code was not checked. Please try again."},
+    }
+
+
 def compile_source(source: str) -> tuple[int, dict[str, Any]]:
     if not isinstance(source, str):
         return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "source must be a string"}}
@@ -97,11 +116,8 @@ def compile_source(source: str) -> tuple[int, dict[str, Any]]:
             "ok": False,
             "error": {"message": f"Source is limited to {MAX_SOURCE_CHARS:,} characters."},
         }
-    if not _compile_slots.acquire(blocking=False):
-        return HTTPStatus.TOO_MANY_REQUESTS, {
-            "ok": False,
-            "error": {"message": "The compiler is busy. Try again in a moment."},
-        }
+    if not _acquire_compile_slot():
+        return _queue_busy()
 
     try:
         with tempfile.TemporaryDirectory(prefix="knitscript-run-") as work_dir:
@@ -149,8 +165,8 @@ def evaluate_source(source: str, task_id: str = TASK_ID) -> tuple[int, dict[str,
     if task_id in TASK_DSL or task_id in RUNTIME_TASKS:
         if not isinstance(source, str) or not source.strip() or len(source) > MAX_SOURCE_CHARS:
             return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "Provide nonempty source within the 100,000 character limit."}}
-        if not _compile_slots.acquire(blocking=False):
-            return HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": {"message": "Compiler busy; try again."}}
+        if not _acquire_compile_slot():
+            return _queue_busy()
         try:
             if task_id in RUNTIME_TASKS:
                 return evaluate_runtime(source, task_id)
@@ -166,8 +182,8 @@ def evaluate_source(source: str, task_id: str = TASK_ID) -> tuple[int, dict[str,
     if task_id == VEGA_TASK_ID:
         if not isinstance(source, str) or len(source) > MAX_SOURCE_CHARS:
             return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "Invalid source or source too large."}, "check": {"passed": False}}
-        if not _compile_slots.acquire(blocking=False):
-            return HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": {"message": "Compiler busy; try again."}, "check": {"passed": False}}
+        if not _acquire_compile_slot():
+            return _queue_busy()
         try:
             return HTTPStatus.OK, evaluate_vega(source)
         finally:
@@ -175,7 +191,8 @@ def evaluate_source(source: str, task_id: str = TASK_ID) -> tuple[int, dict[str,
     if task_id != TASK_ID:
         return HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": "Unknown task."}, "check": {"passed": False}}
     status, result = compile_source(source)
-    result["check"] = check_stockinette_answer(result)
+    if status != HTTPStatus.TOO_MANY_REQUESTS:
+        result["check"] = check_stockinette_answer(result)
     return status, result
 
 
@@ -641,7 +658,10 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                             batch_id=request.get("batch_id"),
                             events=events,
                         )
-                manifest = get_trace_store().end_session(request.get("session_id"), request.get("final_source", ""))
+                manifest = get_trace_store().end_session(
+                    request.get("session_id"), request.get("final_source", ""),
+                    expected_submission_id=saved_manifest.get("passed_submission_id") if saved_manifest["task_id"] in TASK_DSL else None,
+                )
                 response = {"ok": True, "session": manifest}
                 if manifest["task_id"] in TASK_DSL:
                     progress = task_progress(get_trace_store(), manifest["participant_id"], TASK_DSL[manifest["task_id"]], manifest.get("recruitment"))
@@ -736,6 +756,8 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                 if submission["passed"] and task_id not in TASK_DSL:
                     result["completion_url"] = build_study_config()["prolific"]["completion_url"]
             self._send_json(status, result)
+        except SessionConflict as error:
+            self._send_json(HTTPStatus.CONFLICT, {"ok": False, "error": {"message": str(error)}})
         except ValueError as error:
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"message": str(error)}})
         except KeyError as error:

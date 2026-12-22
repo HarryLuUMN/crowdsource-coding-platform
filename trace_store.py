@@ -115,6 +115,10 @@ def _code_event_label(event_type: str, payload: dict[str, Any]) -> str:
     return "EDIT_CODE"
 
 
+class SessionConflict(Exception):
+    """A concurrent request changed the session before this write."""
+
+
 class TraceStore:
     """Persist replayable session traces without requiring a database."""
 
@@ -437,6 +441,8 @@ class TraceStore:
 
         with self._lock_for(session_id):
             manifest = self._read_manifest(session_id)
+            if manifest["status"] == "completed":
+                raise SessionConflict("This session is already complete. Reload to see saved progress.")
             if execution_dir.exists():
                 raise FileExistsError("Execution already exists")
             execution_dir.mkdir(parents=True)
@@ -518,6 +524,8 @@ class TraceStore:
 
         with self._lock_for(session_id):
             manifest = self._read_manifest(session_id)
+            if manifest["status"] == "completed":
+                raise SessionConflict("This session is already complete. Reload to see saved progress.")
             source_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
             submitted_at = utc_now()
             submission = {
@@ -538,13 +546,15 @@ class TraceStore:
             _write_json_atomic(session_dir / "manifest.json", manifest)
             return submission
 
-    def end_session(self, session_id: str, final_source: str) -> dict[str, Any]:
+    def end_session(self, session_id: str, final_source: str, *, expected_submission_id: str | None = None) -> dict[str, Any]:
         """Mark a session complete and preserve its final source snapshot."""
         if not isinstance(final_source, str):
             raise ValueError("final_source must be a string")
         with self._lock_for(session_id):
             session_dir = self._session_dir(session_id)
             manifest = self._read_manifest(session_id)
+            if expected_submission_id and manifest.get("passed_submission_id") != expected_submission_id:
+                raise SessionConflict("A newer submission was saved. Reload to see saved progress.")
             source_hash = hashlib.sha256(final_source.encode("utf-8")).hexdigest()
             _write_text_atomic(session_dir / "code" / "source-final.ks", final_source)
             content_addressed_path = session_dir / "code" / f"{source_hash}.ks"
