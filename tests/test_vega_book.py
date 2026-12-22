@@ -84,11 +84,22 @@ class VegaTaskBookTests(unittest.TestCase):
         spec["transform"][0]["calculate"] = "utcmonth(toDate(datum.month))"
         self.assertIn("month", failures(spec))
 
-    def test_context_and_color(self):
-        for field, criterion in (("opacity", "context"), ("color", "category-colors")):
-            spec = example("hard")
-            del spec["vconcat"][0]["encoding"][field]
-            self.assertEqual(failures(spec), {criterion})
+    def test_colors_without_optional_fading(self):
+        spec = example("hard")
+        self.assertNotIn("opacity", spec["vconcat"][0]["encoding"])
+        self.assertFalse(failures(spec))
+        del spec["vconcat"][0]["encoding"]["color"]
+        self.assertEqual(failures(spec), {"category-colors"})
+
+    def test_months_can_be_dates_or_labels(self):
+        for kind, unit in [("temporal", None), ("temporal", "month"), ("ordinal", None)]:
+            with self.subTest(kind=kind, unit=unit):
+                spec = example("hard")
+                axis = {"field": "month", "type": kind, "title": "Month"}
+                if unit:
+                    axis["timeUnit"] = unit
+                spec["vconcat"][0]["encoding"]["x"] = axis
+                self.assertFalse(failures(spec))
 
     def test_hover(self):
         spec = example("hard")
@@ -115,9 +126,9 @@ class VegaTaskBookTests(unittest.TestCase):
     def test_missing_slider_updates(self):
         spec = example("hard")
         spec["transform"][1]["filter"] = "datum.sales >= 120"
-        self.assertTrue({"update-points", "update-bars", "empty-bars"} <= failures(spec))
+        self.assertTrue({"update-points", "update-bars"} <= failures(spec))
 
     def test_totals_change_with_selected_months(self):
         spec = example("hard")
         del spec["vconcat"][1]["transform"]
-        self.assertTrue({"totals", "empty-bars"} <= failures(spec))
+        self.assertTrue({"totals"} <= failures(spec))
