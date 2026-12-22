@@ -3,6 +3,6 @@
   "vega-lite-linked-sales-v1": "vegalite/task2_checker.py",
   "penrose-nested-v1": "penrose/task1_checker.py",
   "penrose-regions-v1": "penrose/task2_checker.py",
-  "idyll-calculator-v2": "idyll/task1_checker.cjs",
-  "idyll-scroll-story-v1": "idyll/task2_checker.cjs"
+  "idyll-calculator-v2": "idyll/task1_checker.py",
+  "idyll-scroll-story-v1": "idyll/task2_checker.py"
 }

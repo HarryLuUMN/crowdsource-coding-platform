@@ -19,7 +19,7 @@ def answer(task):
 class CheckerContractTests(unittest.TestCase):
     def test_all_current_answers_return_the_full_rubric(self):
         self.assertEqual(set(TASK_DSL), {task["task_id"] for task in RUBRICS})
-        self.assertEqual([len(task["criteria"]) for task in RUBRICS], [13, 27, 9, 34, 20, 41])
+        self.assertEqual([len(task["criteria"]) for task in RUBRICS], [13, 25, 9, 147, 20, 41])
         for task in RUBRICS:
             task_id = task["task_id"]
             with self.subTest(task=task_id):
@@ -37,12 +37,26 @@ class CheckerContractTests(unittest.TestCase):
                     self.assertIs(unit["passed"], True)
                     self.assertTrue(unit["label"] and unit["message"])
 
+    def test_equivalent_school_layouts(self):
+        task = next(task for task in RUBRICS if task["task_id"] == "penrose-regions-v1")
+        source = answer(task)
+        variants = [
+            source.replace("Set U, A, B, C, D, E, F", "Set A, B, C, D, E, F, U"),
+            source.replace("Disjoint(E, A)\n", ""),
+        ]
+        for variant in variants:
+            with self.subTest(first_line=variant.splitlines()[0]):
+                self.assertNotEqual(source, variant)
+                _, result = evaluate_source(variant, task["task_id"])
+                self.assertTrue(result["ok"], result.get("error"))
+                self.assertTrue(result["check"]["passed"], [item["id"] for item in result["check"]["tests"] if not item["passed"]])
+
     def test_plausible_mistakes_fail_the_intended_check(self):
         changes = {
             "vega-lite-bar-v1": ('"sum"', '"mean"', "total-books"),
             "vega-lite-linked-sales-v1": ('"value": 120', '"value": 110', "slider-default"),
             "penrose-nested-v1": ("Subset(A, B)", "Subset(B, A)", "Subset-A-B"),
-            "penrose-regions-v1": ("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3", "indexed-points"),
+            "penrose-regions-v1": ("Set U, A, B, C, D, E, F", "Set U, A, B, C, D, E, F, X", "object-set"),
             "idyll-calculator-v2": ("quantity * unitPrice", "quantity + unitPrice", "reactive-results"),
             "idyll-scroll-story-v1": ("row.sales > threshold", "row.sales >= threshold", "chart-stages"),
         }

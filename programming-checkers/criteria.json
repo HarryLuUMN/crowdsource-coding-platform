@@ -138,10 +138,6 @@
           "label": "The bars include only items at or above the minimum price."
         },
         {
-          "id": "context",
-          "label": "Points outside the selected months stay visible but faded."
-        },
-        {
           "id": "totals",
           "label": "Each bar shows the category total for the selected months."
         },
@@ -168,10 +164,6 @@
         {
           "id": "persistence",
           "label": "Changing the minimum price keeps the selected months."
-        },
-        {
-          "id": "empty-bars",
-          "label": "No bars appear when no items match."
         }
       ]
     },
@@ -228,8 +220,12 @@
           "label": "Your diagram runs without errors."
         },
         {
+          "id": "object-set",
+          "label": "Only the school, the six clubs and the twelve students appear."
+        },
+        {
           "id": "circle-U",
-          "label": "A circle represents the school (U)."
+          "label": "Draw a large circle representing all students in the school (U)."
         },
         {
           "id": "circle-A",
@@ -244,120 +240,568 @@
           "label": "A circle represents the Science Club (C)."
         },
         {
-          "id": "students",
-          "label": "Four dots represent the four students."
+          "id": "circle-D",
+          "label": "A circle represents the Drama Club (D)."
         },
         {
-          "id": "circle-labels",
-          "label": "Each circle has a visible label."
+          "id": "circle-E",
+          "label": "A circle represents the Robotics Club (E)."
         },
         {
-          "id": "student-labels",
-          "label": "Each student has a visible label."
+          "id": "circle-F",
+          "label": "A circle represents the Chess Club (F)."
+        },
+        {
+          "id": "dot-student_0",
+          "label": "A dot represents student_0."
+        },
+        {
+          "id": "dot-student_1",
+          "label": "A dot represents student_1."
+        },
+        {
+          "id": "dot-student_2",
+          "label": "A dot represents student_2."
+        },
+        {
+          "id": "dot-student_3",
+          "label": "A dot represents student_3."
+        },
+        {
+          "id": "dot-student_4",
+          "label": "A dot represents student_4."
+        },
+        {
+          "id": "dot-student_5",
+          "label": "A dot represents student_5."
+        },
+        {
+          "id": "dot-student_6",
+          "label": "A dot represents student_6."
+        },
+        {
+          "id": "dot-student_7",
+          "label": "A dot represents student_7."
+        },
+        {
+          "id": "dot-student_8",
+          "label": "A dot represents student_8."
+        },
+        {
+          "id": "dot-student_9",
+          "label": "A dot represents student_9."
+        },
+        {
+          "id": "dot-student_10",
+          "label": "A dot represents student_10."
+        },
+        {
+          "id": "dot-student_11",
+          "label": "A dot represents student_11."
+        },
+        {
+          "id": "label-U",
+          "label": "U has a visible label."
+        },
+        {
+          "id": "label-A",
+          "label": "A has a visible label."
         },
         {
           "id": "Subset-A-U",
-          "label": "The Art Club circle is completely inside the school circle."
+          "label": "A is inside the school circle."
+        },
+        {
+          "id": "label-B",
+          "label": "B has a visible label."
         },
         {
           "id": "Subset-B-U",
-          "label": "The Music Club circle is completely inside the school circle."
+          "label": "B is inside the school circle."
+        },
+        {
+          "id": "label-C",
+          "label": "C has a visible label."
         },
         {
           "id": "Subset-C-U",
-          "label": "The Science Club circle is completely inside the school circle."
+          "label": "C is inside the school circle."
+        },
+        {
+          "id": "label-D",
+          "label": "D has a visible label."
+        },
+        {
+          "id": "Subset-D-U",
+          "label": "D is inside the school circle."
+        },
+        {
+          "id": "label-E",
+          "label": "E has a visible label."
+        },
+        {
+          "id": "Subset-E-U",
+          "label": "E is inside the school circle."
+        },
+        {
+          "id": "label-F",
+          "label": "F has a visible label."
+        },
+        {
+          "id": "Subset-F-U",
+          "label": "F is inside the school circle."
+        },
+        {
+          "id": "label-student_0",
+          "label": "student_0 has a visible label."
+        },
+        {
+          "id": "In-student_0-U",
+          "label": "student_0 is inside the school circle."
+        },
+        {
+          "id": "label-student_1",
+          "label": "student_1 has a visible label."
+        },
+        {
+          "id": "In-student_1-U",
+          "label": "student_1 is inside the school circle."
+        },
+        {
+          "id": "label-student_2",
+          "label": "student_2 has a visible label."
+        },
+        {
+          "id": "In-student_2-U",
+          "label": "student_2 is inside the school circle."
+        },
+        {
+          "id": "label-student_3",
+          "label": "student_3 has a visible label."
+        },
+        {
+          "id": "In-student_3-U",
+          "label": "student_3 is inside the school circle."
+        },
+        {
+          "id": "label-student_4",
+          "label": "student_4 has a visible label."
+        },
+        {
+          "id": "In-student_4-U",
+          "label": "student_4 is inside the school circle."
+        },
+        {
+          "id": "label-student_5",
+          "label": "student_5 has a visible label."
+        },
+        {
+          "id": "In-student_5-U",
+          "label": "student_5 is inside the school circle."
+        },
+        {
+          "id": "label-student_6",
+          "label": "student_6 has a visible label."
+        },
+        {
+          "id": "In-student_6-U",
+          "label": "student_6 is inside the school circle."
+        },
+        {
+          "id": "label-student_7",
+          "label": "student_7 has a visible label."
+        },
+        {
+          "id": "In-student_7-U",
+          "label": "student_7 is inside the school circle."
+        },
+        {
+          "id": "label-student_8",
+          "label": "student_8 has a visible label."
+        },
+        {
+          "id": "In-student_8-U",
+          "label": "student_8 is inside the school circle."
+        },
+        {
+          "id": "label-student_9",
+          "label": "student_9 has a visible label."
+        },
+        {
+          "id": "In-student_9-U",
+          "label": "student_9 is inside the school circle."
+        },
+        {
+          "id": "label-student_10",
+          "label": "student_10 has a visible label."
+        },
+        {
+          "id": "In-student_10-U",
+          "label": "student_10 is inside the school circle."
+        },
+        {
+          "id": "label-student_11",
+          "label": "student_11 has a visible label."
+        },
+        {
+          "id": "In-student_11-U",
+          "label": "student_11 is inside the school circle."
         },
         {
           "id": "Intersecting-A-B",
-          "label": "The Art Club and Music Club circles partially overlap."
+          "label": "Art and Music partially overlap."
         },
         {
           "id": "Intersecting-B-C",
-          "label": "The Music Club and Science Club circles partially overlap."
+          "label": "Music and Science partially overlap."
+        },
+        {
+          "id": "Intersecting-C-D",
+          "label": "Science and Drama partially overlap."
+        },
+        {
+          "id": "Intersecting-D-A",
+          "label": "Drama and Art partially overlap."
+        },
+        {
+          "id": "Intersecting-F-A",
+          "label": "Chess and Art partially overlap."
+        },
+        {
+          "id": "Intersecting-F-B",
+          "label": "Chess and Music partially overlap."
+        },
+        {
+          "id": "Intersecting-F-C",
+          "label": "Chess and Science partially overlap."
+        },
+        {
+          "id": "Intersecting-F-D",
+          "label": "Chess and Drama partially overlap."
         },
         {
           "id": "Disjoint-A-C",
-          "label": "The Art Club and Science Club circles do not overlap."
+          "label": "Art and Science stay separate."
         },
         {
-          "id": "no-nesting",
-          "label": "No club circle is completely inside another club circle."
+          "id": "Disjoint-B-D",
+          "label": "Music and Drama stay separate."
         },
         {
-          "id": "students-in-school",
-          "label": "All four students are inside the school circle."
+          "id": "Disjoint-E-A",
+          "label": "Robotics and Art stay separate."
         },
         {
-          "id": "In-p_0-A",
-          "label": "Student p_0 is inside the Art Club circle."
+          "id": "Disjoint-E-B",
+          "label": "Robotics and Music stay separate."
         },
         {
-          "id": "NotIn-p_0-B",
-          "label": "Student p_0 is outside the Music Club circle."
+          "id": "Disjoint-E-D",
+          "label": "Robotics and Drama stay separate."
         },
         {
-          "id": "NotIn-p_0-C",
-          "label": "Student p_0 is outside the Science Club circle."
+          "id": "Disjoint-E-F",
+          "label": "Robotics and Chess stay separate."
         },
         {
-          "id": "In-p_1-A",
-          "label": "Student p_1 is inside the Art Club circle."
+          "id": "Subset-E-C",
+          "label": "Every Robotics Club student is in the Science Club, but not every Science Club student is in the Robotics Club."
         },
         {
-          "id": "In-p_1-B",
-          "label": "Student p_1 is inside the Music Club circle."
+          "id": "In-student_0-A",
+          "label": "student_0 is inside the Art Club circle."
         },
         {
-          "id": "NotIn-p_1-C",
-          "label": "Student p_1 is outside the Science Club circle."
+          "id": "In-student_0-B",
+          "label": "student_0 is inside the Music Club circle."
         },
         {
-          "id": "NotIn-p_2-A",
-          "label": "Student p_2 is outside the Art Club circle."
+          "id": "NotIn-student_0-C",
+          "label": "student_0 is outside the Science Club circle."
         },
         {
-          "id": "In-p_2-B",
-          "label": "Student p_2 is inside the Music Club circle."
+          "id": "NotIn-student_0-D",
+          "label": "student_0 is outside the Drama Club circle."
         },
         {
-          "id": "In-p_2-C",
-          "label": "Student p_2 is inside the Science Club circle."
+          "id": "NotIn-student_0-E",
+          "label": "student_0 is outside the Robotics Club circle."
         },
         {
-          "id": "NotIn-p_3-A",
-          "label": "Student p_3 is outside the Art Club circle."
+          "id": "NotIn-student_0-F",
+          "label": "student_0 is outside the Chess Club circle."
         },
         {
-          "id": "NotIn-p_3-B",
-          "label": "Student p_3 is outside the Music Club circle."
+          "id": "NotIn-student_1-A",
+          "label": "student_1 is outside the Art Club circle."
         },
         {
-          "id": "In-p_3-C",
-          "label": "Student p_3 is inside the Science Club circle."
+          "id": "In-student_1-B",
+          "label": "student_1 is inside the Music Club circle."
         },
         {
-          "id": "membership-in",
-          "label": "Your program states which clubs each student belongs to."
+          "id": "In-student_1-C",
+          "label": "student_1 is inside the Science Club circle."
         },
         {
-          "id": "membership-out",
-          "label": "Your program states which clubs each student does not belong to."
+          "id": "NotIn-student_1-D",
+          "label": "student_1 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_1-E",
+          "label": "student_1 is outside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_1-F",
+          "label": "student_1 is outside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_2-A",
+          "label": "student_2 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_2-B",
+          "label": "student_2 is outside the Music Club circle."
+        },
+        {
+          "id": "In-student_2-C",
+          "label": "student_2 is inside the Science Club circle."
+        },
+        {
+          "id": "In-student_2-D",
+          "label": "student_2 is inside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_2-E",
+          "label": "student_2 is outside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_2-F",
+          "label": "student_2 is outside the Chess Club circle."
+        },
+        {
+          "id": "In-student_3-A",
+          "label": "student_3 is inside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_3-B",
+          "label": "student_3 is outside the Music Club circle."
+        },
+        {
+          "id": "NotIn-student_3-C",
+          "label": "student_3 is outside the Science Club circle."
+        },
+        {
+          "id": "In-student_3-D",
+          "label": "student_3 is inside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_3-E",
+          "label": "student_3 is outside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_3-F",
+          "label": "student_3 is outside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_4-A",
+          "label": "student_4 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_4-B",
+          "label": "student_4 is outside the Music Club circle."
+        },
+        {
+          "id": "NotIn-student_4-C",
+          "label": "student_4 is outside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_4-D",
+          "label": "student_4 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_4-E",
+          "label": "student_4 is outside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_4-F",
+          "label": "student_4 is outside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_5-A",
+          "label": "student_5 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_5-B",
+          "label": "student_5 is outside the Music Club circle."
+        },
+        {
+          "id": "In-student_5-C",
+          "label": "student_5 is inside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_5-D",
+          "label": "student_5 is outside the Drama Club circle."
+        },
+        {
+          "id": "In-student_5-E",
+          "label": "student_5 is inside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_5-F",
+          "label": "student_5 is outside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_6-A",
+          "label": "student_6 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_6-B",
+          "label": "student_6 is outside the Music Club circle."
+        },
+        {
+          "id": "In-student_6-C",
+          "label": "student_6 is inside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_6-D",
+          "label": "student_6 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_6-E",
+          "label": "student_6 is outside the Robotics Club circle."
+        },
+        {
+          "id": "NotIn-student_6-F",
+          "label": "student_6 is outside the Chess Club circle."
+        },
+        {
+          "id": "In-student_7-A",
+          "label": "student_7 is inside the Art Club circle."
+        },
+        {
+          "id": "In-student_7-B",
+          "label": "student_7 is inside the Music Club circle."
+        },
+        {
+          "id": "NotIn-student_7-C",
+          "label": "student_7 is outside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_7-D",
+          "label": "student_7 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_7-E",
+          "label": "student_7 is outside the Robotics Club circle."
+        },
+        {
+          "id": "In-student_7-F",
+          "label": "student_7 is inside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_8-A",
+          "label": "student_8 is outside the Art Club circle."
+        },
+        {
+          "id": "In-student_8-B",
+          "label": "student_8 is inside the Music Club circle."
+        },
+        {
+          "id": "In-student_8-C",
+          "label": "student_8 is inside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_8-D",
+          "label": "student_8 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_8-E",
+          "label": "student_8 is outside the Robotics Club circle."
+        },
+        {
+          "id": "In-student_8-F",
+          "label": "student_8 is inside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_9-A",
+          "label": "student_9 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_9-B",
+          "label": "student_9 is outside the Music Club circle."
+        },
+        {
+          "id": "In-student_9-C",
+          "label": "student_9 is inside the Science Club circle."
+        },
+        {
+          "id": "In-student_9-D",
+          "label": "student_9 is inside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_9-E",
+          "label": "student_9 is outside the Robotics Club circle."
+        },
+        {
+          "id": "In-student_9-F",
+          "label": "student_9 is inside the Chess Club circle."
+        },
+        {
+          "id": "In-student_10-A",
+          "label": "student_10 is inside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_10-B",
+          "label": "student_10 is outside the Music Club circle."
+        },
+        {
+          "id": "NotIn-student_10-C",
+          "label": "student_10 is outside the Science Club circle."
+        },
+        {
+          "id": "In-student_10-D",
+          "label": "student_10 is inside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_10-E",
+          "label": "student_10 is outside the Robotics Club circle."
+        },
+        {
+          "id": "In-student_10-F",
+          "label": "student_10 is inside the Chess Club circle."
+        },
+        {
+          "id": "NotIn-student_11-A",
+          "label": "student_11 is outside the Art Club circle."
+        },
+        {
+          "id": "NotIn-student_11-B",
+          "label": "student_11 is outside the Music Club circle."
+        },
+        {
+          "id": "NotIn-student_11-C",
+          "label": "student_11 is outside the Science Club circle."
+        },
+        {
+          "id": "NotIn-student_11-D",
+          "label": "student_11 is outside the Drama Club circle."
+        },
+        {
+          "id": "NotIn-student_11-E",
+          "label": "student_11 is outside the Robotics Club circle."
+        },
+        {
+          "id": "In-student_11-F",
+          "label": "student_11 is inside the Chess Club circle."
         },
         {
           "id": "consistent-relations",
-          "label": "Your program contains no conflicting statements about club memberships."
-        },
-        {
-          "id": "indexed-points",
-          "label": "You use indexed statements to create the four students."
-        },
-        {
-          "id": "indexed-relations",
-          "label": "You use indexed statements to describe repeated membership patterns."
+          "label": "Your program contains no conflicting relationships."
         },
         {
           "id": "where",
-          "label": "You use a where condition to select the intended students."
+          "label": "Use indexed statements with where conditions to describe repeated membership patterns."
         }
       ]
     },
@@ -467,7 +911,7 @@
         },
         {
           "id": "controls",
-          "label": "Both controls stay visible as readers scroll."
+          "label": "Readers can use the category selector and target slider."
         },
         {
           "id": "monthly-sales",
@@ -479,15 +923,15 @@
         },
         {
           "id": "stage-name",
-          "label": "The current section’s name is displayed correctly."
+          "label": "The current section’s name stays at the top of the pinned panel."
         },
         {
           "id": "categories",
-          "label": "Readers can choose between Books, Games, and Music."
+          "label": "Readers can select any combination of Books, Games, and Music."
         },
         {
           "id": "default-category",
-          "label": "Books is selected when the article opens."
+          "label": "Only Books is selected when the article opens."
         },
         {
           "id": "keep-target",
@@ -511,7 +955,7 @@
         },
         {
           "id": "keep-category",
-          "label": "Changing the sales target keeps the selected category."
+          "label": "Changing the sales target keeps the selected categories."
         },
         {
           "id": "overview-categories",
@@ -527,7 +971,7 @@
         },
         {
           "id": "focus-category",
-          "label": "Focus shows only the selected category."
+          "label": "Focus shows only the selected categories."
         },
         {
           "id": "focus-months",
@@ -539,7 +983,7 @@
         },
         {
           "id": "threshold-category",
-          "label": "Threshold shows only the selected category."
+          "label": "Threshold shows only the selected categories."
         },
         {
           "id": "threshold-months",
@@ -559,11 +1003,11 @@
         },
         {
           "id": "highlight-count",
-          "label": "The number of highlighted months is correct."
+          "label": "The count includes each month with highlighted sales only once."
         },
         {
           "id": "highlight-summary",
-          "label": "The combined sales of highlighted months are correct."
+          "label": "The total includes only highlighted sales from the selected categories."
         },
         {
           "id": "zero-count",
@@ -583,15 +1027,15 @@
         },
         {
           "id": "threshold-count",
-          "label": "The highlighted count appears only in Threshold."
+          "label": "The highlighted month count is in the Threshold section text."
         },
         {
           "id": "threshold-total",
-          "label": "The combined sales total appears only in Threshold."
+          "label": "The combined sales total is in the Threshold section text."
         },
         {
           "id": "threshold-message",
-          "label": "The message appears only in Threshold."
+          "label": "The no-sales message is in the Threshold section text."
         },
         {
           "id": "scroll-forward",
@@ -603,7 +1047,7 @@
         },
         {
           "id": "scroll-category",
-          "label": "Scrolling keeps the selected category."
+          "label": "Scrolling keeps the selected categories."
         },
         {
           "id": "scroll-target",

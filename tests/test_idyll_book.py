@@ -59,7 +59,7 @@ class IdyllTaskBookTests(unittest.TestCase):
 
     def test_story_settings(self):
         for old, new, criterion in [
-            ('value:"Books"', 'value:"Games"', 'default-category'),
+            ('value:`["Books"]`', 'value:`["Games"]`', 'default-category'),
             ('"Books", "Games", "Music"', '"Books", "Games"', 'categories'),
             ('value:150', 'value:120', 'default-target'),
             ('min:0', 'min:10', 'min-target'),
@@ -79,9 +79,9 @@ class IdyllTaskBookTests(unittest.TestCase):
         self.assertEqual(self.failures(HARD, message, message + ' ' + message), {'empty-message'})
         self.assertEqual(self.failures(HARD, 'highlighted.length === 0', 'true'), {'hide-message'})
         for old, new, criterion in [
-            ('highlighted.length` format', 'highlighted.length || 1` format', 'zero-count'),
+            ('value:monthCount format', 'value:`monthCount || 1` format', 'zero-count'),
             ('value:highlightedTotal', 'value:`highlightedTotal || 1`', 'zero-total'),
-            ('highlighted.length` format', 'highlighted.length * 2` format', 'highlight-count'),
+            ('value:monthCount format', 'value:`monthCount * 2` format', 'highlight-count'),
             ('value:highlightedTotal', 'value:`highlightedTotal * 2`', 'highlight-summary'),
         ]:
             with self.subTest(criterion=criterion):

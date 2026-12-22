@@ -15,7 +15,7 @@ function check(ast, data) {
   const exactOptions = select.length === 1 && JSON.stringify(optionValues(select[0])) === JSON.stringify(expectedOptions);
   const categoryVar = binding(select[0]);
   const thresholdVar = binding(range[0]);
-  const enabled = item => item && !item.props.disabled;
+  const enabled = item => item && !item.props.disabled && !item.props.multiple;
   const controlOK = controls.length === 2 && exactOptions && categoryVar && thresholdVar && categoryVar !== thresholdVar && enabled(select[0]) && enabled(range[0]) && range[0].props.min === 0 && range[0].props.max === 500 && range[0].props.step === 10 && select[0].props.value === 'Books' && range[0].props.value === 150;
   const staticCharts = nodes.filter(item => kind(item.node) === 'chart');
   const staticScrollers = nodes.filter(item => kind(item.node) === 'scroller');

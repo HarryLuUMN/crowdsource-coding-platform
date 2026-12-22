@@ -22,7 +22,7 @@ CHECK_ERRORS = (ValueError, TypeError, KeyError, AttributeError, IndexError,
 def _platform_root(platform=None):
     return Path(platform or os.environ.get("CROWDCODE_PLATFORM_ROOT")
                 or os.environ.get("CROWDCODE_PLATFORM")
-                or ROOT.parent / "crowdsource-code-platform").resolve()
+                or ROOT.parent).resolve()
 
 
 def _task_entry(task_id):
@@ -37,11 +37,11 @@ def _task_entry(task_id):
     return tasks[task_id], relative, checker_path
 
 
-def _node(script, payload, platform, *arguments):
-    # Reuse the application's pinned Node dependencies, without installing more.
+def _node(script, payload, platform):
+    # Resolve dependencies from the chosen runtime even when launched outside the repo.
     environment = {**os.environ, "NODE_PATH": str(platform / "node_modules")}
     child = subprocess.run(
-        ["node", "--max-old-space-size=256", str(script), *map(str, arguments)],
+        ["node", "--max-old-space-size=256", str(script)],
         input=json.dumps(payload), text=True, capture_output=True,
         cwd=platform, env=environment, timeout=45, check=False,
     )
@@ -109,12 +109,8 @@ def check_task(task_id, result, *, source=None, platform=None):
         if str(platform) not in sys.path:
             sys.path.insert(0, str(platform))
         if task["dsl"] == "idyll":
-            from vega_task import SALES_DATA
             if not isinstance(result.get("ast"), dict):
                 raise ValueError("The compiled Idyll result must contain an AST.")
-            tests = _node(ROOT / "scripts" / "run_idyll_check.cjs",
-                          {"ast": result["ast"], "data": SALES_DATA}, platform, checker_path)
-            checked = {}
         else:
             if not isinstance(result.get("evidence"), dict):
                 raise ValueError("The compiled result must contain DSL evidence.")
@@ -123,9 +119,10 @@ def check_task(task_id, result, *, source=None, platform=None):
                     or any(not isinstance(item, dict) for item in result["evidence"][key])
                     for key in ("marks", "titles")):
                 raise ValueError("The compiled Vega-Lite evidence must contain mark and title records.")
-            checked = _load_checker(relative).check(result, task_id, source=source, platform=platform)
-            tests = checked["tests"]
-        output = _summarize(task_id, tests)
+
+        checker = _load_checker(relative)
+        checked = checker.check(result, task_id, source=source, platform=platform)
+        output = _summarize(task_id, checked["tests"])
         output["error"] = None
         if "runtime_cases" in checked:
             output["runtime_cases"] = checked["runtime_cases"]

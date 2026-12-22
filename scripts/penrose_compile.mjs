@@ -13,7 +13,7 @@ globalThis.document = dom.window.document;
 globalThis.DOMParser = dom.window.DOMParser;
 globalThis.XMLSerializer = dom.window.XMLSerializer;
 
-const { compileDomain, compileSubstance, compile, step, isOptimized, finalStage, nextStage, toSVG, showError } = await import("@penrose/core");
+const { compileDomain, compileSubstance, compile, resample, evalFns, step, isOptimized, finalStage, nextStage, toSVG, showError } = await import("@penrose/core");
 
 async function run(source) {
   if (typeof source !== "string" || !source.trim()) {
@@ -31,19 +31,38 @@ async function run(source) {
   if (compiled.isErr()) {
     return { ok: false, error: { type: compiled.error.errorType || "PenroseError", message: showError(compiled.error) } };
   }
-  let state = compiled.value;
   const deadline = Date.now() + 12000;
-  let rounds = 0;
-  while (!isOptimized(state) || !finalStage(state)) {
-    if (Date.now() >= deadline || rounds++ >= 1000) {
-      return { ok: false, error: { type: "OptimizationTimeout", message: "The diagram layout did not converge within the execution limit. Check for conflicting relationships." } };
+  const attempts = substance.value.objs.size > 8 ? 12 : 1;
+  let state;
+  let lowestViolation = Infinity;
+  // Retry dense layouts against the participant's own constraints, within one time budget.
+  for (let attempt = 0; attempt < attempts && Date.now() < deadline; attempt++) {
+    let candidate = compiled.value;
+    if (attempt > 0) {
+      candidate = resample({ ...compiled.value, variation: "autodsl-eval-v" + (19 + attempt) });
     }
-    if (isOptimized(state)) state = nextStage(state);
-    const result = step(state, { until: () => Date.now() >= deadline });
-    if (result.isErr()) {
-      return { ok: false, error: { type: "OptimizationError", message: showError(result.error) } };
+    const attemptDeadline = attempts === 1 ? deadline : Math.min(deadline, Date.now() + 3000);
+    let rounds = 0;
+    while (!isOptimized(candidate) || !finalStage(candidate)) {
+      if (Date.now() >= attemptDeadline || rounds++ >= 1000) break;
+      if (isOptimized(candidate)) candidate = nextStage(candidate);
+      const result = step(candidate, { until: () => Date.now() >= attemptDeadline });
+      if (result.isErr()) {
+        if (state) break;
+        return { ok: false, error: { type: "OptimizationError", message: showError(result.error) } };
+      }
+      candidate = result.value;
     }
-    state = result.value;
+    if (!isOptimized(candidate) || !finalStage(candidate)) continue;
+    const violation = Math.max(0, ...evalFns(candidate).constrEngs);
+    if (violation < lowestViolation) {
+      state = candidate;
+      lowestViolation = violation;
+    }
+    if (lowestViolation < 2) break;
+  }
+  if (!state) {
+    return { ok: false, error: { type: "OptimizationTimeout", message: "The diagram layout did not converge within the execution limit. Check for conflicting relationships." } };
   }
   const svg = await toSVG(state, async () => undefined, "autodsl");
   const entries = value => typeof value?.entries === "function" ? [...value.entries()] : Object.entries(value || {});
