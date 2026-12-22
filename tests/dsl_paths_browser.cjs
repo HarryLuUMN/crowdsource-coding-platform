@@ -105,6 +105,39 @@ async function main() {
     }
     await navigate(`${base}/idyll${parameters}&task=penrose-regions-v1`);
     await assertTaskSet("idyll", "idyll-calculator-v2");
+    await waitFor("documentationFrame.contentDocument?.querySelector('h2') != null", "Documentation not ready");
+    const origins = await evaluate(`(() => {
+      function copy(node) {
+        const doc = node.ownerDocument;
+        doc.getSelection().selectAllChildren(node);
+        node.dispatchEvent(new Event("copy", { bubbles: true }));
+        return doc.getSelection().toString();
+      }
+      function paste(text) {
+        const data = new DataTransfer();
+        data.setData("text/plain", text);
+        editor.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data }));
+        editor.value = text;
+        editor.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste" }));
+        return pendingEvents.at(-1).payload.paste_source;
+      }
+      const heading = documentationFrame.contentDocument.querySelector("h2");
+      const docs = paste(copy(heading));
+      const task = paste(copy(document.querySelector("#taskDescription")));
+      const article = paste(copy(document.querySelector("#taskArticleText")));
+      const ui = paste(copy(document.querySelector("#fileName")));
+      editor.select();
+      editor.dispatchEvent(new Event("cut", { bubbles: true }));
+      const internal = paste(editor.value);
+      const other = paste("unmatched text");
+      return { docs, task, article, ui, internal, other };
+    })()`);
+    assert.equal(origins.docs.source_page, "/idyll-guide.html");
+    assert.ok(origins.docs.source_section);
+    assert.equal(origins.internal.copy_method, "cut");
+    assert.equal(origins.other.matched_copy, false);
+    assert.deepEqual(Object.values(origins).map(item => item.source),
+      ["documentation", "task_description", "provided_article", "platform_ui", "editor", "external"]);
     const draft = '[var name:"quantity" value:2 /]\n[Display value:quantity /]';
     await enterSource(draft);
     await evaluate("document.querySelector('#taskSelect').value='idyll-scroll-story-v1'; document.querySelector('#taskSelect').dispatchEvent(new Event('change',{bubbles:true}));");

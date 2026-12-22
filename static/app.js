@@ -382,6 +382,7 @@ async function createTelemetrySession(initialSource, eventType, eventPayload = {
         client: {
           programming_language: language,
           client_instance_id: clientInstanceId,
+          practice_paste_sources: pasteTracker.practice,
           locale: navigator.language,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           viewport: { width: window.innerWidth, height: window.innerHeight },
@@ -1030,10 +1031,19 @@ async function executeSource(mode, trigger = "button") {
   }
 }
 
+const pasteTracker = trackPasteSource(editor, documentationFrame);
 const editorHistory = createEditorHistory(editor, [runButton, submitButton]);
 editor.addEventListener("input", (event) => {
   const currentSource = editor.value;
-  recordEvent(eventTypeForInput(event.inputType), describeEdit(previousSource, currentSource, event.inputType));
+  const type = eventTypeForInput(event.inputType);
+  const edit = describeEdit(previousSource, currentSource, event.inputType);
+  if (type === "editor.paste") {
+    edit.paste_source = pasteTracker.consume(event);
+    if (currentStudyPhase === "practice" && !onboardingActive) {
+      pasteTracker.practice.push({ ...edit.paste_source, pasted_at: new Date().toISOString() });
+    }
+  }
+  recordEvent(type, edit);
   previousSource = currentSource;
   updateEditorChrome();
   persistSource();
@@ -1068,13 +1078,17 @@ resetButton.addEventListener("click", () => {
   editor.focus();
 });
 copyButton.addEventListener("click", async () => {
-  await navigator.clipboard.writeText(knitoutOutput.textContent);
+  const text = knitoutOutput.textContent;
+  await navigator.clipboard.writeText(text);
+  pasteTracker.remember(text, "platform_ui", "button");
   recordEvent("output.knitout_copied", { character_count: knitoutOutput.textContent.length });
   showToast("Knitout copied");
 });
 document.querySelector("#copyTaskArticle").addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(document.querySelector("#taskArticleText").textContent);
+    const text = document.querySelector("#taskArticleText").textContent;
+    await navigator.clipboard.writeText(text);
+    pasteTracker.remember(text, "provided_article", "button");
     recordEvent("task.article_copied", { task_id: TASK_ID });
     showToast("Article copied. Paste it into the editor and add your interactions.");
   } catch (_) {
@@ -1306,6 +1320,10 @@ taskSelect.addEventListener("change", async () => {
 window.addEventListener("message", event => {
   const frame = visualizationOutput.querySelector("iframe");
   if (!frame || event.source !== frame.contentWindow) return;
+  if (event.data?.type === "preview.copy" && typeof event.data.text === "string") {
+    pasteTracker.remember(event.data.text, "platform_ui", "copy", new URL(frame.src).pathname);
+    return;
+  }
   if (language === "idyll" && event.origin === "null" && event.data?.type === "idyll.close_expanded") {
     if (expandedPanel?.panel === resultPanel) restorePanel();
     return;

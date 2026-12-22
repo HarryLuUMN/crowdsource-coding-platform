@@ -48,6 +48,17 @@ The event stream records semantic edits (inserted/deleted text and offsets), pas
 
 `delta-observations/` is an analysis-ready materialized view compatible with the benchmark trajectory layout used by `dsl-bench-alpha-delta-obs`. Every accepted code edit produces a complete source snapshot. Tutorial/documentation views produce `READ_DOCUMENTATION`, and Run or Submit requests produce `BROWSER_TESTING`. `step_labels.jsonl` links each observation to its raw event sequence, timestamp, elapsed time, generic action label, and immutable code state. Fine-grained intent labels and behavior/challenge summaries remain offline annotations rather than guessed collection-time data.
 
+### Paste attribution
+
+In the research dashboard, open Timeline or Replay steps and look for a paste. Formal editor events store `payload.paste_source` in `editor.paste`. Replay labels expose the same object as `pasteSource` on `PASTE_CODE`. Older records without this field display as Unknown.
+
+The browser compares pasted plain text with the latest copy or cut observed in the current page, normalizing line endings. A match records `documentation`, `task_description`, `provided_article`, `editor`, or `platform_ui`, plus the page path, nearest documentation heading when available, copy method and elapsed seconds. The comparison text stays in page memory. The existing edit trace still records inserted and deleted text.
+
+`external` means no internal match. Reloads, other tabs, sandboxed content, and changes to copied text can cause missed matches. Identical text copied elsewhere can produce a false match. Never interpret this field alone as evidence of outside assistance.
+
+On entering a new formal session after Python practice, the manifest includes `client.practice_paste_sources` with attribution and timestamps only. Practice metadata is lost if the page closes or reloads before that transition.
+
+
 Event uploads are idempotent by event identity. If a browser retries a batch after losing the response, the server accepts any unseen suffix and ignores matching events already stored without creating sequence gaps.
 
 Final Submit attempts are recompiled and checked on the server. Each attempt preserves its semantic test results and links back to the immutable compiler execution. Passing submissions also mark the session manifest with `passed_submission_id` and `passed_at`.
