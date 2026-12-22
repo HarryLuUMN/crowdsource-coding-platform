@@ -116,8 +116,8 @@ async function main() {
       await enterSource(wrong);
       await evaluate("executeSource('submit')");
       assert.equal(await evaluate("activeTab"), 'tests');
-      assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-      assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /problem description.*Submit again/);
+      assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+      assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /problem description.*submitting again/);
       await enterSource(answer);
       await evaluate("document.querySelector('[data-tab=visualization]').click(); document.querySelector('#runButton').click()");
       await waitFor("!document.querySelector('#runButton').disabled && !!document.querySelector('#visualizationOutput iframe')", `${task} Run must create the article preview`, 30000);

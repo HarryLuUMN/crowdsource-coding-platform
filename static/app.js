@@ -807,20 +807,21 @@ function selectTab(name, logInteraction = false) {
 
 function renderCheck(passed, ranSuccessfully) {
   if (!ranSuccessfully) {
-    testOutput.textContent = "Open Console output for details. Resolve the issue and click Run to try again.";
+    runSummary.textContent = "Execution failed";
+    testOutput.textContent = "There was a problem when executing your code. Open the “Console output” tab for details.";
   } else if (passed == null) {
     testOutput.textContent = submitButton.hidden
       ? "Checks are unavailable in this preview."
       : "Click Submit to check your program against the task requirements.";
   } else if (passed) {
-    testOutput.textContent = "Your program passed all checks.";
+    runSummary.textContent = "Submission succeeded";
+    testOutput.textContent = "Your program passed all automated checks. You have finished this task! You are free to proceed.";
   } else {
-    testOutput.textContent = "Compare your output with each requirement in the problem description. Then revise your code and click Submit again.";
+    runSummary.textContent = "Submission failed";
+    testOutput.textContent = "Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.";
   }
 
-  if (passed == null) return;
-  runSummary.textContent = passed ? "Passed" : "Not passed";
-  if (!passed) {
+  if (passed === false) {
     selectTab("tests");
     resultContent.parentElement.scrollTop = 0;
   }
