@@ -9,36 +9,100 @@
 <body>
 <main>
   <h1>Vega-Lite tutorial</h1>
-  <p>Turn a table into a chart by describing the data, graphical marks, and encodings in a JSON specification.</p>
-  <h2>1. Identify your fields</h2>
-  <p>The platform's dataset, /sales-data.json, contains month (a date), category (a product group), and sales (a number). Temporal fields represent dates, quantitative fields represent numbers, and nominal fields distinguish categories.</p>
-  <h2>2. Create a simple view</h2>
-  <p>This example plots individual monthly sales observations. It demonstrates syntax rather than a complete solution to a study task.</p>
+  <p>Each example is a complete JSON chart with its own data. Try one at a time with <strong>Run</strong>. Open <strong>Visualization</strong> to see the chart or <strong>Console output</strong> to find errors.</p>
+
+  <nav class="topics" aria-label="Topics">
+    <a href="#basic">Bus waits</a>
+    <a href="#advanced">Walking routes</a>
+  </nav>
+
+  <h2 id="basic">Basic · Compare bus waits</h2>
+  <p>A rider timed two waits at Park and one at Pier. Which bus stop had the longer average wait?</p>
+  <h3>Turn three observations into two bars</h3>
+  <p><code>data.values</code> holds the observations. The <code>mark</code> sets the shape. The <code>encoding</code> puts the stop names on the vertical axis and the wait times on the horizontal axis.</p>
   <pre><code>{
-  "data": {"url": "/sales-data.json"},
-  "mark": "point",
+  "title": "Average bus wait",
+  "data": {"values": [
+    {"stop": "Park", "minutes": 4},
+    {"stop": "Park", "minutes": 6},
+    {"stop": "Pier", "minutes": 8}
+  ]},
+  "mark": "bar",
   "encoding": {
-    "x": {"field": "month", "type": "temporal"},
-    "y": {"field": "sales", "type": "quantitative"}
+    "y": {
+      "field": "stop",
+      "type": "nominal",
+      "title": "Bus stop"
+    },
+    "x": {
+      "field": "minutes",
+      "type": "quantitative",
+      "aggregate": "mean",
+      "title": "Wait (minutes)"
+    }
   }
 }</code></pre>
-  <p>Use double quotes around keys and text, commas between properties, and matching braces. JSON does not allow comments or trailing commas.</p>
-  <h2>3. Choose marks and encodings</h2>
-  <p>Run the example, read Console output, and open Visualization. Encodings map fields to visual properties such as x-position, y-position, and color. Change the mark to match your task: bars compare quantities, lines show trends, and points show individual observations.</p>
-  <p>Add a title and descriptive axis titles where requested. A color encoding can distinguish categories; a tooltip encoding can reveal values under the pointer. Consult Documentation for the properties and syntax.</p>
-  <h2>4. Distinguish observations from totals</h2>
-  <p>A category can occur in several monthly rows. A task asking for total sales by category requires summing those rows, for example using <code>"aggregate": "sum"</code> on the sales encoding. A task asking for individual observations should retain those observations. Follow the current task's requirements for aggregation and transformations; restrictions differ between study tasks and the legacy sales task.</p>
-  <h2>5. Link two views</h2>
-  <p>Use <code>vconcat</code> or <code>hconcat</code> to combine two charts. A filter above the two views affects both. A filter inside one view affects only that chart. Apply row filters before adding up the values for a bar.</p>
-  <p>A range input can set a numeric parameter. An interval selection on the x-axis lets a reader drag across months. To retain surrounding points, change their opacity when they fall outside the selection. Look up parameters, interval selections and conditions in Documentation.</p>
-  <h2>6. Check and refine</h2>
+  <p><code>nominal</code> treats stop names as categories. <code>quantitative</code> treats minutes as numbers. <code>mean</code> averages the wait times for each stop.</p>
+  <h3>Check the lengths</h3>
+  <p>Park should reach 5 minutes, the average of 4 and 6. Pier should reach 8 minutes.</p>
+  <p><strong>Try it.</strong> Change the first wait from 4 to 10 and run again. Both bars should now reach 8. If the JSON fails to load, check for missing double quotes or an extra comma before a closing bracket or brace.</p>
+
+  <h2 id="advanced">Advanced · Find a walking route</h2>
+  <p>Each dot represents a route. Set a distance limit in kilometers, then drag vertically to count routes within a range of climbs in meters.</p>
+  <h3>Link a plot to a count</h3>
+  <p><code>vconcat</code> stacks two views. The slider sets the parameter <code>limit</code>. The first filter applies to both views and keeps each row whose distance, <code>datum.km</code>, is at most that limit.</p>
+  <pre><code>{
+  "data": {"values": [
+    {"km": 2, "climb": 30},
+    {"km": 5, "climb": 80},
+    {"km": 8, "climb": 50}
+  ]},
+  "params": [{
+    "name": "limit", "value": 8,
+    "bind": {
+      "input": "range",
+      "min": 2, "max": 8, "step": 1
+    }
+  }],
+  "transform": [
+    {"filter": "datum.km &lt;= limit"}
+  ],
+  "vconcat": [
+    {
+      "mark": "circle",
+      "params": [{
+        "name": "hills",
+        "select": {
+          "type": "interval",
+          "encodings": ["y"]
+        }
+      }],
+      "encoding": {
+        "x": {"field": "km", "type": "quantitative"},
+        "y": {"field": "climb", "type": "quantitative"}
+      }
+    },
+    {
+      "title": "Matching routes",
+      "transform": [
+        {"filter": {"param": "hills"}}
+      ],
+      "mark": "text",
+      "encoding": {
+        "text": {"aggregate": "count"}
+      }
+    }
+  ]
+}</code></pre>
+  <p>The <code>hills</code> selection records the range you drag along the y-axis. Only the lower view filters by that selection, so the plot keeps the other dots visible.</p>
+  <h3>Test both controls</h3>
   <ol>
-    <li>Use Run and read Console output for JSON or evaluation errors.</li>
-    <li>Inspect Visualization: verify fields, mark type, axes, title, and any requested interactions.</li>
-    <li>Click Submit when you are ready.</li>
-    <li>If Checks opens, fix the listed issues and submit again.</li>
+    <li>Run the example. You should see three dots and a count of 3.</li>
+    <li>Set the slider to 5. The 8 km route disappears and the count drops to 2.</li>
+    <li>Drag from 20 to 40 on the climb axis. Both dots remain, but only the 30 m climb counts.</li>
+    <li>Double-click the plot to clear the selection. The count returns to 2.</li>
   </ol>
-  <p>For a linked view, try changing the slider while a range is selected. Check what happens when you clear the selection or no rows match.</p>
+  <p>For your own chart, use the data specified in the task. Look up fields, marks and interactions in <strong>Documentation</strong>. Choose <strong>Submit</strong> when your solution is ready.</p>
 </main>
 </body>
 </html>

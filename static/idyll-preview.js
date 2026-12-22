@@ -58,6 +58,9 @@ class PreviewBoundary extends React.Component {
 
 window.addEventListener("error", event => reportError(event.error || event.message));
 window.addEventListener("unhandledrejection", event => reportError(event.reason));
+window.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.defaultPrevented) parent.postMessage({ type: "idyll.close_expanded" }, "*");
+});
 const originalError = console.error.bind(console);
 console.error = (...args) => {
   originalError(...args);

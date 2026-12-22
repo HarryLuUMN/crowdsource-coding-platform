@@ -1,6 +1,10 @@
+import json
+from pathlib import Path
+import re
 import unittest
+from unittest.mock import patch
 
-from documentation import DocumentationParser, documentation_url
+from documentation import DocumentationParser, documentation_url, render_vega_documentation
 
 
 class DocumentationTests(unittest.TestCase):
@@ -49,3 +53,30 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn('class="wy-nav-side"', output)
         self.assertIn('class="wy-menu wy-menu-vertical"', output)
         self.assertIn('href="/documentation/quickstart.html"', output)
+
+    def test_vega_reference_is_local_and_topics_are_searchable(self):
+        with patch("documentation.urlopen") as fetch:
+            home = render_vega_documentation("docs/").decode()
+            fetch.assert_not_called()
+        index = Path(__file__).resolve().parents[1] / "static/vega-search.json"
+        pages = {file for file, title, terms in json.loads(index.read_text()) if title and terms}
+        links = re.findall(r'href="/documentation/vega-lite/docs/([^"]+)"', home)
+        self.assertIn("selection.html", links)
+        self.assertIn("aggregate.html", links)
+        self.assertTrue(set(links).issubset(pages))
+
+    def test_vega_article_keeps_local_links_and_skips_the_site_menu(self):
+        self.addCleanup(render_vega_documentation.cache_clear)
+        with patch("documentation.urlopen") as fetch:
+            response = fetch.return_value.__enter__.return_value
+            response.url = "https://vega.github.io/vega-lite/docs/selection.html"
+            response.read.return_value = (
+                b'<nav>Repeated site menu</nav><section class="page-content">'
+                b'<h1>Selection</h1><script>alert(1)</script>'
+                b'<a href="bind.html#input">Sliders</a></section>'
+            )
+            page = render_vega_documentation("docs/selection.html").decode()
+        self.assertNotIn("Repeated site menu", page)
+        self.assertNotIn("alert(1)", page)
+        self.assertIn("<h1>Selection</h1>", page)
+        self.assertIn('href="/documentation/vega-lite/docs/bind.html#input"', page)

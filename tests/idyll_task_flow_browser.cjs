@@ -104,6 +104,10 @@ async function main() {
       await waitFor("window.copiedTaskArticle === selectedTask.article", "Copy article must copy only the supplied Markdown");
       await evaluate("document.querySelector('#taskArticle').scrollIntoView({block:'start'})");
       assert.equal(await evaluate("(() => {const guide=document.querySelector('.task-guide').getBoundingClientRect(),button=document.querySelector('#copyTaskArticle').getBoundingClientRect();return button.top >= guide.top && button.bottom <= guide.bottom;})()"), true, 'Copy article must be reachable and visible in the scrollable task panel');
+      await evaluate("document.querySelector('#expandArticle').click()");
+      assert.equal(await evaluate("taskArticle.offsetWidth === innerWidth && taskArticle.offsetHeight === innerHeight"), true);
+      await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}))");
+      assert.equal(await evaluate("expandArticle.getAttribute('aria-expanded')"), "false");
       const prose = await evaluate('window.copiedTaskArticle');
       assert.ok(prose.startsWith("# "));
       assert.doesNotMatch(prose, /\[(Scroller|Step|Pinned|Chart|Select|Range|var|derived|data)\b/);
@@ -120,6 +124,10 @@ async function main() {
       assert.equal(await evaluate("activeTab"), 'visualization', 'Run must retain Compiled Article');
       assert.equal(await evaluate("document.querySelectorAll('#testOutput .test-case').length"), 0, 'Run hides the rubric');
       assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed/i);
+      await evaluate("window.originalPreview = visualizationOutput.querySelector('iframe'); expandPreview.click()");
+      assert.equal(await evaluate("resultPanel.offsetWidth === innerWidth && originalPreview.offsetHeight > innerHeight * 0.8"), true);
+      await evaluate("expandPreview.click()");
+      assert.equal(await evaluate("originalPreview === visualizationOutput.querySelector('iframe') && !editor.closest('[inert]')"), true);
       await clickSubmit();
     }
     await waitFor("taskProgress?.completed && document.querySelectorAll('#taskProgress .task-step.passed').length === 2", "Both study tasks must be complete", 30000);

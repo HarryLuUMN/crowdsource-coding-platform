@@ -80,7 +80,7 @@ async function main() {
       assert.equal(await evaluate("document.querySelector('#taskSelect').options.length"), 2);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#taskProgress li span:last-child')].map(label => label.textContent)"), ["Task 1 · Easy", "Task 2 · Hard"]);
       assert.equal(await evaluate("document.querySelector('#taskSelect').value"), firstTask);
-      assert.equal(await evaluate("document.querySelector('#taskDescription').innerText.trim()"), await evaluate("selectedTask.description"), "Participant sees the current task text");
+      assert.equal(await evaluate("document.querySelector('#taskDescription').innerText.trim()"), await evaluate("selectedTask.description.replaceAll('`', '')"), "Participant sees the current task text");
       assert.equal(await evaluate("document.querySelector('#taskArticle').hidden"), dsl !== "idyll");
       if (dsl === "idyll") {
         assert.match(await evaluate("document.querySelector('#taskArticleText').textContent"), /## Set the Unit Price/);

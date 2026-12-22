@@ -24,6 +24,15 @@ function Table({ data = [], label = "Sales records" }) {
 }
 
 function Chart({ data = [], type = "point", x = "month", y = "sales", color = "category", focus = "", reference = [], highlight = [], label = "Monthly sales chart" }) {
+  const svg = React.useRef(null);
+  const [{ width, height }, setSize] = React.useState({ width: 640, height: 340 });
+  React.useLayoutEffect(() => {
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width && contentRect.height) setSize(contentRect);
+    });
+    observer.observe(svg.current);
+    return () => observer.disconnect();
+  }, []);
   if (!["point", "line"].includes(type) || x !== "month" || y !== "sales" || color !== "category") {
     throw new Error('Chart supports type:"point" or type:"line", x:"month", y:"sales", and color:"category".');
   }
@@ -34,8 +43,11 @@ function Chart({ data = [], type = "point", x = "month", y = "sales", color = "c
   const keys = new Set(emphasized.map(row => `${row.month}|${row.category}|${row.sales}`));
   const categories = [...new Set(records.map(row => row.category))].sort();
   const months = [...new Set([...records, ...baseline].map(row => row.month))].sort((a, b) => Date.parse(a) - Date.parse(b));
-  const width = 640, height = 340, left = 60, right = 20, top = 24, bottom = 62;
+  const left = 62, right = 28, top = 12, bottom = 46;
   const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const year = months[0]?.slice(0, 4);
+  const compact = plotWidth < 54 * (months.length - 1) && months.every(month => month.startsWith(year + "-"));
+  const interval = Math.max(1, Math.ceil((months.length - 1) * (compact ? 22 : 54) / Math.max(1, plotWidth)));
   const maximum = Math.max(1, ...records.map(row => row.sales), ...baseline.map(row => row.sales));
   const minimum = Math.min(0, ...records.map(row => row.sales), ...baseline.map(row => row.sales));
   const px = month => left + (months.length < 2 ? plotWidth / 2 : months.indexOf(month) / (months.length - 1) * plotWidth);
@@ -60,16 +72,17 @@ function Chart({ data = [], type = "point", x = "month", y = "sales", color = "c
       opacity: focus && row.category !== focus ? 0.18 : 1
     }, h("title", null, `${row.month} · ${row.category}: ${row.sales}`)));
   });
-  const ticks = [0, 1, 2, 3, 4].map(index => minimum + (maximum - minimum) * index / 4);
+  const tickCount = plotHeight < 80 ? 2 : 4;
+  const ticks = Array.from({ length: tickCount + 1 }, (_, index) => minimum + (maximum - minimum) * index / tickCount);
   return h("figure", { className: "idyll-sales-chart", "data-chart-type": type, "data-chart-focus": focus, "data-chart-data": JSON.stringify(records), "data-chart-reference": JSON.stringify(baseline), "data-chart-highlight": JSON.stringify(emphasized) },
-    h("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": label },
+    h("svg", { ref: svg, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": label },
       h("title", null, label),
       ticks.map((value, index) => h("g", { key: `tick-${index}` },
         h("line", { x1: left, x2: width - right, y1: py(value), y2: py(value), stroke: "#e2e8f0" }),
         h("text", { x: left - 9, y: py(value) + 4, textAnchor: "end", fontSize: 12, fill: "#475569" }, Number(value.toFixed(2))))),
       h("line", { x1: left, x2: width - right, y1: height - bottom, y2: height - bottom, stroke: "#94a3b8" }),
-      months.map(month => h("text", { key: month, x: px(month), y: height - bottom + 22, textAnchor: "middle", fontSize: 11, fill: "#475569" }, month.slice(0, 7))),
-      h("text", { x: left + plotWidth / 2, y: height - 9, textAnchor: "middle", fontSize: 13, fill: "#334155" }, "Month"),
+      months.filter((_, index) => index % interval === 0).map(month => h("text", { key: month, x: px(month), y: height - bottom + 18, textAnchor: "middle", fontSize: 11, fill: "#475569" }, compact ? month.slice(5, 7) : month.slice(0, 7))),
+      h("text", { x: left + plotWidth / 2, y: height - 8, textAnchor: "middle", fontSize: 13, fill: "#334155" }, compact ? `Month (${year})` : "Month"),
       h("text", { x: 15, y: top + plotHeight / 2, textAnchor: "middle", fontSize: 13, fill: "#334155", transform: `rotate(-90 15 ${top + plotHeight / 2})` }, "Sales"), marks),
     h("figcaption", { className: "idyll-chart-legend" }, categories.map(category => h("span", { key: category }, h("i", { style: { background: categoryColor(category) } }), category)), baseline.length > 0 && h("span", null, h("i", { style: { background: "#334155" } }), "Reference")),
     !records.length && h("p", { className: "idyll-empty-data" }, "No data to plot."));
@@ -113,11 +126,23 @@ class Scroller extends React.Component {
   }
   updateStep() {
     this.frame = null;
-    if (!this.root.current) return;
+    if (!this.root.current?.clientWidth || !window.innerHeight) return;
     const steps = [...this.root.current.querySelectorAll(".idyll-story-step")];
+    const trigger = window.innerHeight * 0.4;
+    const anchor = this.anchor;
+    if (anchor && (anchor.width !== window.innerWidth || anchor.height !== window.innerHeight) && steps.includes(anchor.step)) {
+      const box = anchor.step.getBoundingClientRect();
+      const offset = Math.max(1, Math.min(box.height - 1, anchor.progress * box.height));
+      window.scrollBy(0, box.top + offset - trigger);
+    }
+    this.anchor = null;
     let active = steps.length ? Number(steps[0].dataset.storyStep) : 0;
     steps.forEach(step => {
-      if (step.getBoundingClientRect().top <= window.innerHeight * 0.4) active = Number(step.dataset.storyStep);
+      const box = step.getBoundingClientRect();
+      if (box.top <= trigger) active = Number(step.dataset.storyStep);
+      if (box.top <= trigger && box.bottom > trigger && window.scrollY > 0) {
+        this.anchor = { step, progress: (trigger - box.top) / box.height, width: window.innerWidth, height: window.innerHeight };
+      }
     });
     steps.forEach(step => {
       const selected = Number(step.dataset.storyStep) === active;

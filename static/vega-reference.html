@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Vega-Lite documentation</title>
+  <link rel="stylesheet" href="/documentation.css">
+</head>
+<body>
+<main>
+  <h1>Vega-Lite quick reference</h1>
+  <h2>Build a chart</h2>
+  <dl>
+    <dt><a href="/documentation/vega-lite/docs/data.html">Load data</a></dt>
+    <dd>Use <code>data.url</code> for a file and <code>data.values</code> for rows written directly in the chart.</dd>
+    <dt><a href="/documentation/vega-lite/docs/encoding.html">Choose fields and colors</a></dt>
+    <dd>A <a href="/documentation/vega-lite/docs/mark.html">mark</a> is a shape, such as a bar or point. An encoding connects a field to its position, color or size.</dd>
+    <dt><a href="/documentation/vega-lite/docs/timeunit.html">Work with dates</a></dt>
+    <dd><code>timeUnit</code> groups dates by calendar units. For a numeric month, use a <a href="/documentation/vega-lite/docs/calculate.html">calculation</a>. The expression <code>month()</code> counts January as 0.</dd>
+    <dt><a href="/documentation/vega-lite/docs/aggregate.html">Add up values by group</a></dt>
+    <dd>Aggregation combines rows. Use <code>sum</code> to add their values or <code>count</code> to count the rows.</dd>
+    <dt><a href="/documentation/vega-lite/docs/title.html">Name a chart</a> · <a href="/documentation/vega-lite/docs/axis.html">Label axes</a> · <a href="/documentation/vega-lite/docs/tooltip.html">Show details on hover</a></dt>
+    <dd>A title describes the whole chart. An axis title describes one scale. A tooltip shows details for the mark under the pointer.</dd>
+  </dl>
+  <h2>Connect charts and controls</h2>
+  <dl>
+    <dt><a href="/documentation/vega-lite/docs/concat.html">Arrange multiple charts</a></dt>
+    <dd><code>hconcat</code> places charts side by side. <code>vconcat</code> stacks them.</dd>
+    <dt><a href="/documentation/vega-lite/docs/parameter.html">Store a changing value</a> · <a href="/documentation/vega-lite/docs/bind.html">Add a slider</a></dt>
+    <dd>A parameter stores a value. Bind it to a range input to let readers change the value.</dd>
+    <dt><a href="/documentation/vega-lite/docs/selection.html">Select by dragging (brushing)</a></dt>
+    <dd>An interval selection records a range. Limit it to the x-axis for a horizontal drag. A point selection picks individual marks.</dd>
+    <dt><a href="/documentation/vega-lite/docs/filter.html">Filter rows</a> · <a href="/documentation/vega-lite/docs/condition.html">Change how marks look</a></dt>
+    <dd>A filter removes rows before the next operation. A condition changes a property such as opacity while keeping the rows.</dd>
+  </dl>
+  <nav><a href="/documentation/vega-lite/docs/index.html">Full reference</a> · <a href="/documentation/vega-lite/examples/">Examples</a></nav>
+</main>
+</body>
+</html>

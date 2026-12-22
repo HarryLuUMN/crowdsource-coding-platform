@@ -1,8 +1,8 @@
 :root { color-scheme: dark; --ink: #e8e8df; --muted: #a8a89f; --line: #414338; --panel: #191a17; --code: #11120f; --accent: #e5ff6f; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 18px; background: var(--panel); color: var(--ink); font: 14px/1.65 system-ui, sans-serif; overflow-wrap: break-word; }
-a { color: var(--accent); text-underline-offset: 2px; }
-a:hover { color: #efffa3; }
+a[href] { color: var(--accent); text-underline-offset: 2px; }
+a[href]:hover { color: #efffa3; }
 nav { margin-bottom: 18px; }
 h1, h2, h3, h4, h5, h6 { margin: 1.4em 0 .55em; color: #f4f2eb; line-height: 1.25; scroll-margin-top: 12px; }
 h1 { margin-top: .35em; font-size: 24px; }
@@ -42,7 +42,7 @@ dt { margin-top: 12px; color: #f4f2eb; font-weight: 650; }
 dd { margin: 4px 0 8px 18px; }
 .sig, .property { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .sig { display: block; max-width: 100%; padding: 8px 10px; border-left: 2px solid #55584b; background: #151613; overflow-wrap: anywhere; }
-.wy-nav-top, .wy-breadcrumbs, .rst-footer-buttons, .headerlink, footer { display: none; }
+.edit-page, .wy-nav-top, .wy-breadcrumbs, .rst-footer-buttons, .headerlink, footer { display: none; }
 .wy-nav-side { margin: 0 0 24px; padding: 0 0 22px; border-bottom: 1px solid var(--line); }
 .wy-side-nav-search { display: none; }
 .wy-menu-vertical > p { margin: 13px 0 5px; color: #f4f2eb; font-size: 13px; font-weight: 700; }
@@ -52,7 +52,10 @@ dd { margin: 4px 0 8px 18px; }
 .wy-grid-for-nav, .wy-nav-content-wrap, .wy-nav-content, .rst-content, .document, section { max-width: 100%; }
 img { max-width: 100%; height: auto; }
 sub, sup { line-height: 0; }
-mark[data-documentation-search] { border-radius: 2px; }
+mark[data-documentation-search] { border-radius: 2px; background: #f6c76d; color: #151613; }
+mark.documentation-search-current { background: var(--accent); outline: 2px solid var(--accent); }
+.topics { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+main pre, .page-content pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   body { padding: 14px; font-size: 13px; }
   h1 { font-size: 21px; }

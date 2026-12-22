@@ -9,145 +9,178 @@
   <body>
     <main>
       <h1>Idyll documentation</h1>
-      <p>Idyll combines written explanations with interactive controls and values that update when the reader changes an input. Use this reference throughout the Idyll tasks.</p>
-      <nav aria-label="Documentation contents">
-        <ul>
-          <li><a href="#syntax">Text and component syntax</a></li>
-          <li><a href="#variables">Variables and derived values</a></li>
-          <li><a href="#inputs">Sliders and numeric input</a></li>
-          <li><a href="#display">Displaying values</a></li>
-          <li><a href="#conditions">Conditional text</a></li>
-          <li><a href="#data-views">Data and linked views</a></li>
-          <li><a href="#scrolling">Scroll-driven articles</a></li>
-          <li><a href="#workflow">Running and checking your article</a></li>
-          <li><a href="#supported">Supported features</a></li>
-        </ul>
+      <p>Idyll puts interactive elements inside Markdown. Each example below runs on its own.</p>
+
+      <nav class="topics" aria-label="Topics">
+        <a href="#syntax">Syntax</a>
+        <a href="#variables">Variables</a>
+        <a href="#expressions">Expressions</a>
+        <a href="#inputs">Inputs</a>
+        <a href="#display">Display</a>
+        <a href="#conditions">Conditions</a>
+        <a href="#arrays">Arrays</a>
+        <a href="#data-views">Tables and charts</a>
+        <a href="#scrolling">Scrolling</a>
+        <a href="#workflow">Troubleshooting</a>
       </nav>
-      <section id="syntax">
-        <h2>Text and component syntax</h2>
-        <p>Write ordinary paragraphs directly. Use <code># Heading</code> for a heading, <code>**bold**</code> for emphasis, and blank lines to separate paragraphs.</p>
-        <p>Components use square brackets. A property has the form <code>name:value</code>. A component without body text ends with <code>/]</code>; a component containing text needs a matching closing tag.</p>
-        <pre><code># An interactive article
 
-Move the slider to explore the value.
+      <h2 id="syntax">Text and component syntax</h2>
+      <p>Start a heading with <code>#</code> or a subheading with <code>##</code>. Leave a blank line between paragraphs. Use <code>**bold**</code> and <code>*italic*</code> for emphasis.</p>
+      <pre><code># Field notes
 
-[var name:"level" value:3 /]
-[Range value:level min:0 max:12 step:1 /]</code></pre>
-        <p>Put text literals in quotes. Use numbers without quotes. Use an unquoted variable name to bind a component to that variable. Enclose evaluated expressions in backticks.</p>
-      </section>
-      <section id="variables">
-        <h2>Variables and derived values</h2>
-        <p><code>var</code> defines a named value. Bind an input to that name so interaction can change it. Use <code>derived</code> for a calculation that must update whenever its inputs change.</p>
-        <pre><code>[var name:"length" value:3 /]
-[derived name:"doubleLength" value:`length * 2` /]
-[Range value:length min:0 max:12 step:1 /]
-Length: [Display value:length /]
-Twice the length: [Display value:doubleLength /]</code></pre>
-        <p>Declare input variables first. Define each derived value after the variables or derived values it depends on; do not initialize a var from a derived value. The preview evaluates declarations in dependency order as written.</p>
-        <p>A derived value is a formula, rather than a fixed initial number. Use the same variable name consistently in the control, formula, and displayed output.</p>
-        <h3>Arithmetic and comparisons</h3>
-        <p>Arithmetic supports <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code>, and parentheses. Write multiplication explicitly, such as <code>length * 2</code>. Parentheses control which part is evaluated first.</p>
-        <p>Comparisons include <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>===</code>, and <code>!==</code>. Combine comparisons with <code>&amp;&amp;</code> (and) or <code>||</code> (or).</p>
-      </section>
-      <section id="inputs">
-        <h2>Sliders and numeric input</h2>
-        <h3>Range</h3>
-        <p><code>Range</code> creates a slider. Bind <code>value</code> to a variable, set <code>min</code> and <code>max</code> to the required bounds, and use <code>step:1</code> for integer steps.</p>
-        <pre><code>[var name:"level" value:3 /]
-[Range value:level min:0 max:12 step:1 /]
-Level: [Display value:level /]</code></pre>
-        <h3>TextInput</h3>
-        <p><code>TextInput</code> provides an editable field. For numeric entry use <code>type:"number"</code>, the required bounds, and <code>step:1</code>. Its value can arrive as text; multiplication or division coerces numeric text when calculating a numeric result.</p>
-        <pre><code>[var name:"distance" value:4 /]
-[TextInput value:distance type:"number" min:0 max:20 step:1 /]
-[derived name:"scaledDistance" value:`distance * 2` /]
-Scaled distance: [Display value:scaledDistance /]</code></pre>
-        <p>Use a slider when the task explicitly asks for one. The task requirements determine the appropriate control and bounds.</p>
-      </section>
-      <section id="display">
-        <h2>Displaying values</h2>
-        <p><code>Display</code> inserts a value into the article and updates it when the value changes. Add surrounding text to identify the quantity and its units. A fixed number typed into a paragraph will not update.</p>
-        <pre><code>[var name:"level" value:3 /]
-[Range value:level min:0 max:12 step:1 /]
-Current level: [Display value:level /]
-Doubled level: [Display value:`level * 2` /]</code></pre>
-      </section>
-      <section id="conditions">
-        <h2>Conditional text</h2>
-        <p><code>Conditional</code> shows its body only when its <code>if</code> expression is true. Close each block with <code>[/Conditional]</code>. Use separate conditions for separate messages.</p>
-        <pre><code>[var name:"level" value:3 /]
-[Range value:level min:0 max:12 step:1 /]
-Level: [Display value:level /]
-[Conditional if:`level &lt; 6`]Below the midpoint[/Conditional]
-[Conditional if:`level &gt;= 6`]At or above the midpoint[/Conditional]</code></pre>
-        <p>For several intervals, choose inclusive and exclusive endpoints carefully so messages neither overlap nor leave gaps. Test the values immediately below, at, and above each boundary.</p>
-      </section>
-      <section id="data-views">
-        <h2>Data and linked views</h2>
-        <p>The sales story uses a fixed local dataset with month, category, and sales fields. Load it with this declaration:</p>
-        <pre><code>[data name:"sales" source:"sales-data.json" /]</code></pre>
-        <p>Use array expressions to derive new views of the data. <code>filter</code> keeps matching rows, <code>map</code> creates a value for each row, and <code>reduce</code> combines rows. Arrow callbacks use a local parameter such as <code>row =&gt; row.sales &gt;= minimum</code>. These expressions update when referenced controls change.</p>
-        <pre><code>[data name:"sales" source:"sales-data.json" /]
-[var name:"minimum" value:100 /]
-[derived name:"matches" value:`sales.filter(row =&gt; row.sales &gt;= minimum)` /]
-[Range value:minimum min:0 max:500 step:10 /]
-[Table data:matches /]
-[Chart data:matches type:"point" x:"month" y:"sales" color:"category" /]</code></pre>
-        <p>This demonstrates a single filter, rather than a complete study solution. Table displays the supplied rows; Chart renders the supplied data. Neither component automatically applies task filters or calculates summaries.</p>
-        <h3>Choosing categories</h3>
-        <pre><code>[var name:"category" value:"All" /]
-[Select value:category options:`["All", "Books", "Games", "Music"]` /]</code></pre>
-        <p>Bind Select to a mutable variable just like Range. Combine conditions with <code>&amp;&amp;</code> and <code>||</code>. A filter compares each row's category and sales with the current control values.</p>
-        <h3>Totals, means, and empty results</h3>
-        <p><code>matches.length</code> gives the row count. <code>matches.reduce((sum, row) =&gt; sum + row.sales, 0)</code> gives the total. Guard division when calculating an average: <code>count ? total / count : '—'</code>. A conditional message can explain why no rows are shown.</p>
-        <p>Use <code>Display</code> to show a calculated value. Use <code>format:".0f"</code> for whole numbers or <code>format:".2f"</code> for two decimal places.</p>
-        <h3>Chart properties</h3>
-        <ul>
-          <li><code>data</code>: the rows to render; <code>type</code>: <code>"point"</code> or <code>"line"</code>.</li>
-          <li><code>x:"month" y:"sales" color:"category"</code>: the fields used by the chart.</li>
-          <li><code>focus</code>: a category to emphasize while fading other categories; use an empty string for no emphasis.</li>
-          <li><code>reference</code>: a separate array of objects with month and sales values, rendered as a reference line.</li>
-          <li><code>highlight</code>: an array of data rows to mark as highlighted observations.</li>
-        </ul>
-        <p>Use an empty array for a highlight layer with no matching rows. A chart can keep its full line while highlighting just a few observations.</p>
-      </section>
-      <section id="scrolling">
-        <h2>Scroll-driven articles</h2>
-        <p>Scroller binds the active section to a mutable step variable. Step wraps a narrative section with a zero-based index. Pinned holds a shared chart and controls on the right. These layout components do not select chart data or calculate averages.</p>
-        <pre><code>[var name:"page" value:0 /]
-[Scroller step:page]
-[Step index:0]
-## First perspective
-Paste the first supplied section here.
-[/Step]
-[Step index:1]
-## Second perspective
-Paste the second supplied section here.
-[/Step]
+We saw **three** birds.
+
+[Display value:"Heron" /]
+[Conditional if:true]Look near the water.[/Conditional]</code></pre>
+      <p>Put the component name and its properties in square brackets. Separate properties with spaces. End a component with <code>/]</code> or wrap its contents in matching tags.</p>
+      <table>
+        <thead><tr><th>Property</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>value:"age"</code></td><td>The word “age”</td></tr>
+          <tr><td><code>value:8</code></td><td>A number</td></tr>
+          <tr><td><code>value:false</code></td><td>A Boolean</td></tr>
+          <tr><td><code>value:age</code></td><td>The current value of a variable</td></tr>
+          <tr><td><code>value:`age + 1`</code></td><td>An expression, enclosed in backticks</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="variables">Variables and derived values</h2>
+      <p>Both declarations take a quoted <code>name</code> and a <code>value</code>. Use a unique name without spaces. Capitalization matters.</p>
+      <dl>
+        <dt><code>var</code></dt>
+        <dd>Sets a starting value. An input bound to this name can change it.</dd>
+        <dt><code>derived</code></dt>
+        <dd>Recalculates its expression when any value it reads changes. Declare those values first.</dd>
+      </dl>
+      <pre><code>[var name:"radius" value:4 /]
+[derived name:"diameter" value:`radius * 2` /]
+[Range value:radius min:1 max:8 /]
+Diameter = [Display value:diameter /] cm</code></pre>
+      <p>Bind the slider to <code>radius</code>. Quoting <code>"radius"</code> passes text. Putting the formula in a second <code>var</code> would calculate it only once.</p>
+
+      <h2 id="expressions">Expressions and Math</h2>
+      <p>Write one expression per pair of backticks. Parentheses group operations. For example, <code>(a + b) / 2</code> adds the values before dividing.</p>
+      <ul>
+        <li>Use <code>+</code>, <code>-</code>, <code>*</code> and <code>/</code> for arithmetic, <code>%</code> for a remainder and <code>**</code> for a power.</li>
+        <li>Compare with <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>===</code> or <code>!==</code>. Strict comparisons distinguish <code>3</code> from <code>"3"</code>.</li>
+        <li>Combine tests with <code>&amp;&amp;</code> (and), <code>||</code> (or) and <code>!</code> (negation).</li>
+        <li>Choose a value with <code>condition ? yes : no</code>. For example, <code>hour &lt; 12 ? "am" : "pm"</code>.</li>
+        <li>Numeric helpers include <code>Math.abs</code>, <code>Math.round</code>, <code>Math.floor</code>, <code>Math.ceil</code>, <code>Math.min</code>, <code>Math.max</code> and <code>Math.pow</code>. For example, <code>Math.ceil(2.1)</code> gives <code>3</code>.</li>
+      </ul>
+
+      <h2 id="inputs">Input controls</h2>
+      <p>Bind each control’s <code>value</code> to a <code>var</code>. Controls bound to the same name share one value.</p>
+      <h3>Range and Dynamic</h3>
+      <p><code>Range</code> draws a slider. <code>Dynamic</code> displays a number you can drag left or right.</p>
+      <table>
+        <thead><tr><th>Number</th><th>Range default</th><th>Dynamic default</th></tr></thead>
+        <tbody>
+          <tr><td><code>value</code></td><td>0</td><td>Supply a number</td></tr>
+          <tr><td><code>min</code></td><td>0</td><td>No minimum</td></tr>
+          <tr><td><code>max</code></td><td>1</td><td>No maximum</td></tr>
+          <tr><td><code>step</code></td><td>1 per tick</td><td>1 per pixel</td></tr>
+        </tbody>
+      </table>
+      <p>Choose a starting value between the bounds that the control can reach in whole steps from <code>min</code>. <code>Dynamic</code> also accepts a <code>format</code> string, default <code>".2f"</code>.</p>
+      <h3>TextInput</h3>
+      <p><code>type</code> defaults to <code>"text"</code>. With <code>type:"number"</code>, optional numeric <code>min</code> and <code>max</code> set bounds and <code>step</code> defaults to 1. Edits still return strings. Use unary <code>+</code> to convert numeric text before adding.</p>
+      <pre><code>[var name:"laps" value:"3" /]
+[TextInput value:laps type:"number" min:0 /]
+Next lap [Display value:`+laps + 1` format:".0f" /]</code></pre>
+      <h3>Select</h3>
+      <p>Bind <code>value</code> to a string that matches an option. Supply <code>options</code> as an array of up to 100 strings or objects such as <code>{value:"N", label:"North"}</code>. The menu shows the label and stores the value. An empty array gives an empty menu.</p>
+      <pre><code>[var name:"pattern" value:"Dots" /]
+[Select value:pattern options:`["Dots", "Stripes"]` /]
+[Display value:pattern /]</code></pre>
+      <h3>Boolean and Checkbox</h3>
+      <p>Both names create a checkbox. Its <code>value</code> is a Boolean, initially <code>false</code> unless supplied.</p>
+
+      <h2 id="display">Display and number formats</h2>
+      <p><code>Display</code> inserts its <code>value</code> into a sentence. Give it a number, a string or a Boolean. The optional <code>format</code> string affects only how a number looks.</p>
+      <pre><code>[var name:"progress" value:0.625 /]
+[Display value:progress format:".1%" /] complete</code></pre>
+      <table>
+        <thead><tr><th>Format</th><th>Input</th><th>Output</th></tr></thead>
+        <tbody>
+          <tr><td><code>"0.2f"</code> (default)</td><td>7</td><td>7.00</td></tr>
+          <tr><td><code>".0f"</code></td><td>7.8</td><td>8</td></tr>
+          <tr><td><code>"$.2f"</code></td><td>7.8</td><td>$7.80</td></tr>
+          <tr><td><code>".1%"</code></td><td>0.625</td><td>62.5%</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="conditions">Conditional text</h2>
+      <p><code>Conditional</code> shows its contents when <code>if</code> is true. Give it a Boolean variable or a comparison. Close the block with <code>[/Conditional]</code>.</p>
+      <pre><code>[var name:"hint" value:false /]
+[Checkbox value:hint /] Show hint
+
+[Conditional if:hint]Try the side door.[/Conditional]</code></pre>
+      <p>Hidden components can still evaluate their expressions. Check that a value exists before reading its properties.</p>
+
+      <h2 id="arrays">Arrays and records</h2>
+      <p>Enclose an array in backticks. Read its size with <code>.length</code> and its first item with <code>[0]</code>. For a record like <code>{city:"Oslo"}</code>, use <code>row.city</code> to read the field.</p>
+      <pre><code>[var name:"times" value:`[9, 14, 11]` /]
+[derived name:"fast" value:`times.filter(t =&gt; t &lt; 12)` /]
+Quick laps [Display value:`fast.length` format:".0f" /]</code></pre>
+      <p>Here <code>t</code> stands for one item. The expression after <code>=&gt;</code> runs for each item. Use a single expression without a statement block.</p>
+      <dl>
+        <dt><code>filter</code> and <code>map</code></dt>
+        <dd><code>filter</code> keeps matching items. <code>times.map(t =&gt; t * 2)</code> returns a new array of doubled times.</dd>
+        <dt><code>reduce</code></dt>
+        <dd><code>times.reduce((sum, t) =&gt; sum + t, 0)</code> starts at 0 and adds each time. The initial value also covers an empty array.</dd>
+        <dt><code>find</code> and <code>findIndex</code></dt>
+        <dd>Return the first match or its position. With no match they return <code>undefined</code> and <code>-1</code>, respectively.</dd>
+        <dt><code>some</code>, <code>every</code> and <code>includes</code></dt>
+        <dd>Test whether any or all items meet a condition, or whether the array contains a particular value.</dd>
+        <dt><code>slice</code></dt>
+        <dd><code>times.slice(0, 2)</code> copies the first two items. The end position is excluded.</dd>
+      </dl>
+
+      <h2 id="data-views">Data, Table and Chart</h2>
+      <p><code>data</code> loads the bundled file. Use the supplied declaration with its exact <code>name</code> and <code>source</code> strings. For a small example, a <code>var</code> can hold records directly.</p>
+      <pre><code>[var name:"prints" value:`[
+  {month:"2025-04", category:"Posters", sales:16},
+  {month:"2025-05", category:"Posters", sales:23}
+]` /]
+[Table data:prints /]
+[Chart data:prints type:"line" /]</code></pre>
+      <p>Both components accept <code>data</code>, an array of up to 500 records. Each needs a date string in <code>month</code>, a string in <code>category</code> and a finite number in <code>sales</code>. With no data, both show an empty message.</p>
+      <p><code>Table</code> keeps the input order. <code>Chart</code> positions months chronologically. The optional <code>label</code> sets an accessible name, defaulting to “Sales records” for a table and “Monthly sales chart” for a chart.</p>
+      <h3>Chart properties</h3>
+      <dl>
+        <dt><code>type</code> · string</dt>
+        <dd><code>"point"</code> (default) draws a dot for each record. <code>"line"</code> also connects dots in the same category.</dd>
+        <dt><code>x</code>, <code>y</code> and <code>color</code> · strings</dt>
+        <dd>The only supported values are the defaults <code>"month"</code>, <code>"sales"</code> and <code>"category"</code>, respectively.</dd>
+        <dt><code>focus</code> · string</dt>
+        <dd>A category name fades all other categories. The default <code>""</code> shows all at full opacity.</dd>
+        <dt><code>reference</code> · array</dt>
+        <dd>Draws one dashed line through records with <code>month</code> and <code>sales</code>. Defaults to <code>[]</code>.</dd>
+        <dt><code>highlight</code> · array</dt>
+        <dd>Outlines existing dots that match all three fields of a supplied record. Defaults to <code>[]</code>.</dd>
+      </dl>
+
+      <h2 id="scrolling">Scroller, Step and Pinned</h2>
+      <p><code>Scroller</code> writes the active section’s index to its <code>step</code> variable. Bind it to a numeric <code>var</code> starting at 0.</p>
+      <pre><code>[var name:"tide" value:0 /]
+[Scroller step:tide]
+[Step index:0]Low water[/Step]
+[Step index:1]High water[/Step]
 [Pinned]
-Current section: [Display value:page /]
+Phase [Display value:`tide + 1` format:".0f" /]
 [/Pinned]
 [/Scroller]</code></pre>
-        <p>For the sales story, build three Step sections with indices 0, 1, and 2. Put the chart and controls together in one Pinned block.</p>
-        <p>The active step changes when a section's top crosses 40% of the preview viewport, including while scrolling upward. Build derived expressions that map this step and the current controls to the chart's data, focus, reference, and highlight properties. Changing one control should not reset the other control or the current step.</p>
-        <p>Use a Display to show the current section name. Make sure it changes when the reader scrolls back to an earlier section.</p>
-      </section>
-      <section id="workflow">
-        <h2>Running and checking your article</h2>
-        <ol>
-          <li>Copy the supplied article text into the editor, complete the required interactions, and choose <strong>Run</strong>.</li>
-          <li>Read <strong>Console output</strong> for compiler or execution errors.</li>
-          <li>Open <strong>Compiled Article</strong> and change the inputs. Confirm displayed calculations and messages update correctly, including at the endpoints.</li>
-          <li>Click Submit when you are ready.</li>
-          <li>If Checks opens, fix the listed issues and submit again.</li>
-        </ol>
-        <p>If the article does not compile, check matching brackets, quotes, backticks, and closing tags. If a value stays fixed, check its binding and use a derived expression rather than a constant.</p>
-      </section>
-      <section id="supported">
-        <h2>Supported features in this platform</h2>
-        <p>The task checker supports unstyled bound controls, derived values, arithmetic, comparisons, conditional expressions, selected Math helpers, and bounded array operations for the advanced tasks. Use the supplied Table, Chart, Scroller, Step, and Pinned components for linked views and scroll narratives.</p>
-        <p>Only the fixed sales dataset is available; external or asynchronous data imports and front matter are unavailable. Array callbacks must be simple expressions. Arbitrary function calls, statements, side effects, custom components, and custom styles are outside the checker’s supported subset. Keep your task logic in derived expressions.</p>
-      </section>
+      <p>Give each <code>Step</code> an integer <code>index</code> from 0 to 20 in sequence. A step becomes active when its top reaches 40% of the preview height. Scrolling back changes the index again.</p>
+      <p><code>Pinned</code> takes no properties. Put it alongside the steps inside <code>Scroller</code>. Its contents stay in view as the text scrolls.</p>
+
+      <h2 id="workflow">Run and troubleshoot</h2>
+      <p>Choose <strong>Run</strong>, then open <strong>Compiled Article</strong> to try an interaction. After editing the source, run it again.</p>
+      <ul>
+        <li><strong>Compilation fails.</strong> Read <strong>Console output</strong>. Check brackets, closing tags, quotes and backticks.</li>
+        <li><strong>A value stays fixed.</strong> Check the spelling of the variable in the control, calculation and display.</li>
+        <li><strong>A branch is blank.</strong> Use <code>Conditional</code> for changing text. <code>Switch</code>, <code>Case</code> and <code>Default</code> can compile without showing their contents in this preview.</li>
+      </ul>
+      <p>The editor supports built-in components and the bundled dataset. Leave out front matter, remote imports, custom styles, event handlers and arbitrary JavaScript.</p>
     </main>
   </body>
 </html>

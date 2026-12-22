@@ -7,7 +7,7 @@
     <title>CrowdCode</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/vendor/introjs.css" />
-    <link rel="stylesheet" href="/styles.css?v=29" />
+    <link rel="stylesheet" href="/styles.css?v=30" />
     <link rel="stylesheet" href="/onboarding.css?v=4" />
   </head>
   <body>
@@ -34,7 +34,11 @@
             </div>
             <div id="taskDescription"></div>
             <section id="taskArticle" class="task-article" aria-label="Provided article" hidden>
-              <div class="task-article-heading"><h2>Provided article</h2><button id="copyTaskArticle" class="ghost-button" type="button">Copy article</button></div>
+              <div class="task-article-heading">
+                <h2>Provided article</h2>
+                <button id="expandArticle" class="copy-button" type="button" aria-expanded="false" aria-controls="taskArticle">Expand</button>
+                <button id="copyTaskArticle" class="ghost-button" type="button">Copy article</button>
+              </div>
               <p>Copy the article into the editor, then add the interactions yourself. You do not need to write new text.</p>
               <pre id="taskArticleText" tabindex="0" aria-label="Article text to copy"></pre>
             </section>
@@ -72,6 +76,7 @@
               <button class="tab" data-tab="tests" role="tab" aria-selected="false">Checks</button>
             </div>
             <div class="result-actions">
+              <button class="copy-button" id="expandPreview" type="button" aria-expanded="false" aria-controls="visualizationOutput" hidden>Expand</button>
               <button class="copy-button" id="copyButton" type="button" hidden>Copy output</button>
               <button class="run-button" id="runButton" type="button">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 8 6-8 6V4Z" /></svg>
@@ -115,17 +120,22 @@
                 <button class="documentation-view-tab active" data-documentation-view="documentation" role="tab" aria-selected="true" type="button">Documentation</button>
                 <button class="documentation-view-tab" data-documentation-view="tutorial" role="tab" aria-selected="false" type="button">Tutorial</button>
               </div>
+              <div id="guideHistory" hidden>
+                <button type="button" id="guideBack" class="documentation-tool-button" aria-label="Back" title="Back" disabled>←</button>
+                <button type="button" id="guideForward" class="documentation-tool-button" aria-label="Forward" title="Forward" disabled>→</button>
+              </div>
             </div>
             <div class="documentation-tools" role="search">
               <label class="documentation-search">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.5 12.5 4 4" /></svg>
-                <input id="documentationSearch" type="search" placeholder="Search documentation" autocomplete="off" spellcheck="false" aria-label="Search documentation" />
+                <input id="documentationSearch" type="search" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search documentation" />
               </label>
               <output class="documentation-match-count" id="documentationMatchCount" aria-live="polite">0 / 0</output>
               <button class="documentation-tool-button" id="documentationPreviousMatch" type="button" aria-label="Previous search result" title="Previous result" disabled>↑</button>
               <button class="documentation-tool-button" id="documentationNextMatch" type="button" aria-label="Next search result" title="Next result" disabled>↓</button>
               <button class="documentation-top-button" id="documentationJumpTop" type="button" title="Jump to page top">↑ Top</button>
             </div>
+            <nav id="guideResults" aria-label="Matching pages" hidden></nav>
           </div>
           <iframe id="documentationFrame" title="Python basics documentation" src="/python-guide.html" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
           <iframe id="tutorialFrame" title="Python practice tutorial" src="/python-tutorial.html" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
@@ -171,6 +181,8 @@
     <script src="/task-catalog.js" defer></script>
     <script src="/vendor/introjs.js" defer></script>
     <script src="/onboarding.js?v=8" defer></script>
-    <script src="/app.js?v=45" defer></script>
+    <script src="/editor-history.js" defer></script>
+    <script src="/guide-navigation.js" defer></script>
+    <script src="/app.js?v=46" defer></script>
   </body>
 </html>

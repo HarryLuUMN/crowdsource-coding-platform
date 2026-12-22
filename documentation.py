@@ -1,6 +1,7 @@
 from functools import lru_cache
 from html import escape
 from html.parser import HTMLParser
+from pathlib import Path
 import re
 from urllib.parse import quote, unquote, urljoin, urlparse
 from urllib.request import urlopen
@@ -117,6 +118,8 @@ def render_documentation(path):
 
 @lru_cache(maxsize=128)
 def render_vega_documentation(path):
+    if path == "docs/":
+        return (Path(__file__).parent / "static/vega-reference.html").read_bytes()
     url = urljoin(VEGA_BASE, unquote(path))
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.netloc != "vega.github.io" or not parsed.path.startswith("/vega-lite/") or parsed.query or not (parsed.path.endswith("/") or parsed.path.endswith(".html")):
@@ -128,5 +131,10 @@ def render_vega_documentation(path):
     if len(source) > 2_000_000:
         raise ValueError("Documentation page too large")
     parser = VegaDocumentationParser(url)
-    parser.feed(source.decode("utf-8"))
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vega-Lite documentation</title><link rel="stylesheet" href="/documentation.css"></head><body><nav><a href="/documentation/vega-lite/docs/">Documentation home</a></nav>' + "".join(parser.inner.output) + '</body></html>').encode("utf-8")
+    page = source.decode("utf-8")
+    # Skip the upstream site menu, which otherwise fills several panel heights.
+    start = page.find('<section class="page-content">')
+    if start >= 0:
+        page = page[start:].split('<footer>', 1)[0]
+    parser.feed(page)
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vega-Lite documentation</title><link rel="stylesheet" href="/documentation.css"></head><body><nav><a href="/documentation/vega-lite/docs/">Quick reference</a> · <a href="/documentation/vega-lite/docs/index.html">All topics</a> · <a href="/documentation/vega-lite/examples/">Examples</a></nav>' + "".join(parser.inner.output) + '</body></html>').encode("utf-8")

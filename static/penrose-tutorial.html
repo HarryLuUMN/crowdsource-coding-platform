@@ -9,47 +9,39 @@
 <body>
 <main>
   <h1>Penrose tutorial</h1>
-  <p>Describe objects and their relationships in Substance. The platform supplies the Penrose Domain and Style that turn those statements into a diagram.</p>
-  <h2>1. Declare the objects</h2>
-  <p>Set declares sets and Point declares points. Give each object a distinct name. Object names in a relationship must match a declaration.</p>
-  <h2>2. State a relationship</h2>
-  <p>Subset places the first set inside the second. Start with this two-set example:</p>
-  <pre><code>Set Inner, Outer
-Subset(Inner, Outer)
+  <p>In Substance, you describe relationships and Penrose draws the diagram. Try one example at a time with <strong>Run</strong>. Open <strong>Visualization</strong> to see the result or <strong>Console output</strong> to find errors.</p>
+
+  <nav class="topics" aria-label="Topics">
+    <a href="#basic">Limes</a>
+    <a href="#advanced">Frogs</a>
+  </nav>
+
+  <h2 id="basic">Basic · Where does a lime belong?</h2>
+  <p>A fruit bowl holds a lime and a pear. Both are fruits, but only the lime belongs to the citrus group. Start by drawing the two groups and the lime.</p>
+  <h3>Declare the objects and place them</h3>
+  <pre><code>Set Citrus, Fruit
+Point lime
+Subset(Citrus, Fruit)
+In(lime, Citrus)
 AutoLabel All</code></pre>
-  <p>Choose Run and read Console output. Then open Visualization: Inner should be inside Outer, and both should have labels. AutoLabel All asks Penrose to label the declared objects.</p>
-  <h2>3. Add a point</h2>
-  <p>In specifies membership; NotIn specifies exclusion. Try a point inside the outer set but outside the inner set:</p>
-  <pre><code>Set Inner, Outer
-Point marker
-Subset(Inner, Outer)
-In(marker, Outer)
-NotIn(marker, Inner)
+  <p><code>Set</code> names the two groups. <code>Point</code> names the dot. The first argument of <code>Subset</code> is the inner circle. The first argument of <code>In</code> is the dot. <code>AutoLabel All</code> displays all three names.</p>
+  <h3>Check the result</h3>
+  <p>You should see Citrus inside Fruit, with lime inside Citrus. That puts the lime inside Fruit too.</p>
+  <p><strong>Try it.</strong> Add <code>Point pear</code> just after <code>Point lime</code>. Add <code>In(pear, Fruit)</code> and <code>NotIn(pear, Citrus)</code> on separate lines. Run again. The pear should sit between the two circles.</p>
+
+  <h2 id="advanced">Advanced · Which frogs are in the pond?</h2>
+  <p>Three frogs have numbered tags. Frog 2 is on the bank and the others are in the water. Use an index to describe all three frogs.</p>
+  <h3>Repeat a rule and choose its matches</h3>
+  <pre><code>Set Pond
+Point f_i for i in [1, 3]
+In(f_i, Pond) for i in [1, 3] where i != 2
+NotIn(f_i, Pond) for i in [1, 3] where i == 2
 AutoLabel All</code></pre>
-  <p>Run again and inspect the point's position. The first argument of In and NotIn is a Point, and the second is a Set.</p>
-  <h2>4. Choose the right relationship</h2>
-  <ul>
-    <li><code>Subset(X, Y)</code>: X is contained in Y. Argument order matters.</li>
-    <li><code>Disjoint(X, Y)</code>: the sets have no overlap.</li>
-    <li><code>Intersecting(X, Y)</code>: the sets overlap.</li>
-    <li><code>In(p, X)</code>: point p belongs to set X.</li>
-    <li><code>NotIn(p, X)</code>: point p lies outside set X.</li>
-  </ul>
-  <p>Use only the relationships requested by your task, and avoid contradictory requirements such as making the same pair both disjoint and intersecting. These are all supplied by this platform's Domain.</p>
-  <h2>5. Repeat a statement with an index</h2>
-  <pre><code>Set Garden
-Point seed_i for i in [1, 3]
-In(seed_i, Garden) for i in [1, 3] where i &lt; 3
-AutoLabel All</code></pre>
-  <p>The range includes both endpoints. This example declares three points, but the condition applies the relationship only to the first two. Leaving out a relationship does not state its opposite. Use NotIn when a point must be outside a set.</p>
-  <h2>6. Inspect and revise</h2>
-  <ol>
-    <li>Use Run, then Console output to review syntax or execution errors.</li>
-    <li>Open Visualization and check containment, overlap, point placement, and labels.</li>
-    <li>Click Submit when you are ready.</li>
-    <li>If Checks opens, fix the listed issues and submit again.</li>
-  </ol>
-  <p>If compilation fails, check spelling, declared names, argument types, commas, and parentheses. You edit only Substance here; the Domain and Style are already provided. The Documentation tab contains the runtime reference.</p>
+  <p>The range includes 1, 2 and 3, so the declaration creates <code>f_1</code>, <code>f_2</code> and <code>f_3</code>. Each <code>where</code> tests the number on that line. The first rule skips 2. The second rule places only frog 2 outside.</p>
+  <h3>Check the exception</h3>
+  <p>Look for frogs 1 and 3 inside Pond and frog 2 outside. Skipping frog 2 in the first rule alone would leave its position open.</p>
+  <p><strong>Try it.</strong> Change the 2 in both conditions to 3. Run again. Now frog 3 should be the only one on the bank.</p>
+  <p>Use <strong>Documentation</strong> to look up all five relationships and ways to combine conditions. Choose <strong>Submit</strong> when your own solution is ready.</p>
 </main>
 </body>
 </html>

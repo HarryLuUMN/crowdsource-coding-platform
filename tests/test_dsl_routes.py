@@ -14,6 +14,18 @@ class DslRouteTests(unittest.TestCase):
     tearDown = test_server_api.ServerApiTests.tearDown
     post_json = test_server_api.ServerApiTests.post_json
 
+    def test_tasks_using_the_sales_file_include_a_real_row(self):
+        with urlopen(self.base_url + "/sales-data.json") as response:
+            rows = json.load(response)
+        easy, hard = DSL_TASK_CATALOG["vega-lite"]["tasks"]
+        story = DSL_TASK_CATALOG["idyll"]["tasks"][1]
+        for task in [easy, hard, story]:
+            description = task["description"]
+            example = next(line for line in description.splitlines() if line.startswith("`{"))
+            self.assertIn(json.loads(example.strip("`")), rows)
+        self.assertIn("interval selection", hard["description"])
+        self.assertIn('[data name:"sales" source:"sales-data.json" /]', story["description"])
+
     def test_three_paths_and_slash_variants_serve_same_editor(self):
         for dsl in DSL_TASK_CATALOG:
             for suffix in ['', '/']:

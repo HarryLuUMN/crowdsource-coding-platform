@@ -1,17 +1,120 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Penrose documentation</title><link rel="stylesheet" href="/documentation.css"></head>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Penrose documentation</title>
+  <link rel="stylesheet" href="/documentation.css" />
+</head>
 <body>
-<h1>Penrose Substance</h1>
-<section id="penrose">
-<p>The editor accepts Substance source. A fixed Domain and Style provide Set and Point objects and the relationships Subset, Disjoint, Intersecting, In and NotIn. Layout uses a fixed variation for repeatability.</p>
-<pre>Set A, B
-Point p
-Subset(A, B)
-In(p, A)
-AutoLabel All</pre>
-<p><a href="/penrose-domain.dsl" target="_blank">Provided Domain</a> · <a href="/penrose-style.sty" target="_blank">Provided Style</a> · <a href="https://penrose.ink/docs/ref/substance/" target="_blank" rel="noopener noreferrer">Official Substance reference</a></p>
-</section>
-<h2>Indexed statements</h2>
-<p>Use <code>Point dot_i for i in [1, 3]</code> to declare dot_1, dot_2 and dot_3. An indexed predicate such as <code>In(dot_i, A) for i in [1, 3] where i != 2</code> applies to dot_1 and dot_3. Declare set A before using it. Write <code>NotIn</code> explicitly for a point that must be outside a set.</p>
-</body></html>
+<main>
+  <h1 id="penrose">Penrose Substance</h1>
+  <p>Write one statement per line in the editor. The supplied Domain defines the objects and relationships you can use. The supplied Style draws the shapes and finds positions for them.</p>
+
+  <nav class="topics" aria-label="Topics">
+    <a href="#objects">Sets and points</a>
+    <a href="#predicates">Predicates</a>
+    <a href="#labels">Labels</a>
+    <a href="#indexed-statements">Indices</a>
+    <a href="#where">Comparisons</a>
+    <a href="#logic">Logic</a>
+    <a href="#arithmetic">Arithmetic</a>
+    <a href="#multiple-indices">Multiple indices</a>
+    <a href="#troubleshooting">Troubleshooting</a>
+  </nav>
+
+  <h2 id="objects">Sets and points</h2>
+  <p><code>Set</code> creates a group drawn as a circle. <code>Point</code> creates an individual drawn as a dot. Declare each name once, before using it. Names are case-sensitive.</p>
+  <pre><code>Set X, Y
+Point q
+Intersecting(X, Y)
+In(q, X)
+NotIn(q, Y)
+AutoLabel All</code></pre>
+  <p>The circles overlap. The dot sits in the part of X outside Y.</p>
+
+  <h2 id="predicates">All five predicates</h2>
+  <p>A predicate states a relationship between two objects. Each example below is a separate choice. Use a comma between the two names.</p>
+  <h3>Two sets</h3>
+  <dl>
+    <dt><code>Subset(X, Y)</code></dt>
+    <dd>Put the first circle, X, completely inside the second, Y. Reversing the names reverses the containment.</dd>
+    <dt><code>Disjoint(X, Y)</code></dt>
+    <dd>Keep the two circles separate, with a gap between them. Either order works.</dd>
+    <dt><code>Intersecting(X, Y)</code></dt>
+    <dd>Make the circles overlap, with part of each outside the other. Either order works.</dd>
+  </dl>
+  <h3>A point first, a set second</h3>
+  <dl>
+    <dt><code>In(q, X)</code></dt>
+    <dd>Place the dot q inside the circle X.</dd>
+    <dt><code>NotIn(q, X)</code></dt>
+    <dd>Place the dot q outside the circle X.</dd>
+  </dl>
+  <p>To place a dot in an overlap, use one <code>In</code> statement for each circle. Leaving out a relationship gives Penrose a choice. State every required exclusion with <code>NotIn</code>.</p>
+
+  <h2 id="labels">Labels</h2>
+  <ul>
+    <li><code>AutoLabel All</code> shows each object's name. An underscore introduces a subscript, so <code>q_2</code> appears as q₂.</li>
+    <li><code>AutoLabel X, q</code> labels the listed objects.</li>
+    <li><code>Label X $R$</code> displays R for X. Keep using X in your statements.</li>
+    <li><code>NoLabel q</code> hides the label for q.</li>
+  </ul>
+  <p>Later label statements override earlier ones. Put any exceptions after <code>AutoLabel All</code>.</p>
+
+  <h2 id="indexed-statements">Indexed statements with for</h2>
+  <p>Append <code>for i in [1, 4]</code> to a declaration, predicate or label statement to repeat that line. The index <code>i</code> takes each integer from 1 through 4, including both ends.</p>
+  <pre><code>Set S
+Point q_i for i in [1, 4]
+In(q_i, S) for i in [1, 4]
+AutoLabel All</code></pre>
+  <p>Penrose replaces the final <code>_i</code> in the name with <code>_1</code>, <code>_2</code>, <code>_3</code> and <code>_4</code>. All four dots appear inside S. You can also refer to one dot by name, such as <code>q_3</code>.</p>
+  <ul>
+    <li>Each line has its own index. Repeat the <code>for</code> clause on every line that uses it.</li>
+    <li>Use integer endpoints. A range may start at zero. A range such as <code>[4, 1]</code> produces no statements.</li>
+    <li>Use <code>where</code> after the range to keep only some values. Without it, the line runs for every value.</li>
+  </ul>
+
+  <h2 id="where">Comparisons in where</h2>
+  <p>Test the number <code>i</code> in the condition. Use <code>q_i</code> for the object. Equality requires two equals signs, as in <code>where i == 2</code>. A single <code>=</code> causes a syntax error.</p>
+  <p>For <code>i in [1, 4]</code>, these conditions keep the following values.</p>
+  <ul>
+    <li><code>i == 2</code> equals 2. Keep 2.</li>
+    <li><code>i != 2</code> differs from 2. Keep 1, 3 and 4.</li>
+    <li><code>i &lt; 2</code> is less than 2. Keep 1.</li>
+    <li><code>i &lt;= 2</code> is at most 2. Keep 1 and 2.</li>
+    <li><code>i &gt; 2</code> is greater than 2. Keep 3 and 4.</li>
+    <li><code>i &gt;= 2</code> is at least 2. Keep 2, 3 and 4.</li>
+  </ul>
+
+  <h2 id="logic">Combining conditions</h2>
+  <ul>
+    <li><strong>And</strong> (<code>&amp;&amp;</code>) requires both tests. <code>i &gt;= 2 &amp;&amp; i &lt;= 3</code> keeps 2 and 3.</li>
+    <li><strong>Or</strong> (<code>||</code>) requires at least one test. <code>i == 1 || i == 4</code> keeps 1 and 4.</li>
+    <li><strong>Not</strong> (<code>!</code>) reverses a test. <code>!(i == 1 || i == 4)</code> excludes 1 and 4.</li>
+    <li><code>true</code> keeps every value. <code>false</code> keeps none.</li>
+  </ul>
+  <p>Use parentheses to group tests. Penrose evaluates <code>!</code> before <code>&amp;&amp;</code>, and <code>&amp;&amp;</code> before <code>||</code>. Write both comparisons in full when testing a range.</p>
+  <pre><code>Set S
+Point q_i for i in [1, 4]
+In(q_i, S) for i in [1, 4] where i &gt;= 2 &amp;&amp; i &lt;= 3
+NotIn(q_i, S) for i in [1, 4] where i == 1 || i == 4
+AutoLabel All</code></pre>
+  <p>Dots 2 and 3 are inside S. Dots 1 and 4 are outside. A condition affects only its own line. On a declaration, it limits which objects exist.</p>
+
+  <h2 id="arithmetic">Arithmetic in conditions</h2>
+  <p>Use <code>+</code> and <code>-</code> to add and subtract, <code>*</code> and <code>/</code> to multiply and divide, and <code>^</code> for powers. Put spaces around operators and use parentheses to group calculations.</p>
+  <p>Both <code>%</code> and <code>mod</code> give the remainder after division. For example, <code>where i % 2 == 0</code> keeps even indices and <code>where i mod 2 != 0</code> keeps odd ones.</p>
+
+  <h2 id="multiple-indices">Using two indices</h2>
+  <p>Separate ranges with a comma to try every combination of two indices. Give each index its own name.</p>
+  <pre><code>Set R_i for i in [1, 3]
+Disjoint(R_i, R_j) for i in [1, 3], j in [1, 3] where i &lt; j
+AutoLabel All</code></pre>
+  <p>The condition keeps only pairs (1, 2), (1, 3) and (2, 3). Each circle stays separate from the other two. No circle is paired with itself.</p>
+
+  <h2 id="troubleshooting">Checking a diagram</h2>
+  <p>Choose <strong>Run</strong> and read <strong>Console output</strong> for errors. Check spelling, argument order and whether every indexed name exists. In <strong>Visualization</strong>, inspect the circles, dots and labels. If a placement looks wrong, check for missing or conflicting rules, such as asking the same two circles to overlap and stay separate.</p>
+</main>
+</body>
+</html>

@@ -91,6 +91,8 @@ context.globalThis = context;
 
 const appSource = fs.readFileSync("static/app.js", "utf8");
 const readingSource = fs.readFileSync("static/documentation-reading.js", "utf8");
+const navigationSource = fs.readFileSync("static/guide-navigation.js", "utf8");
+const historySource = fs.readFileSync("static/editor-history.js", "utf8");
 const hooks = `
   globalThis.__telemetryTest = {
     begin(sessionId) {
@@ -133,7 +135,7 @@ const hooks = `
     getSessionId() { return telemetrySessionId; },
   };
 `;
-vm.runInNewContext(`${readingSource}\n${appSource}\n${hooks}`, context, { filename: "static/app.js" });
+vm.runInNewContext(`${readingSource}\n${historySource}\n${navigationSource}\n${appSource}\n${hooks}`, context, { filename: "static/app.js" });
 
 async function run() {
   const sourceKey = "knitscript-source:participant";

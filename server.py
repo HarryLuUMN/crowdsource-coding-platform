@@ -349,7 +349,10 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                 body = render_documentation(path.removeprefix("/documentation/"))
                 status = HTTPStatus.OK
             except Exception:
-                body = b'<html><body><p>Documentation is unavailable. Please try again.</p><a href="/documentation/">Retry</a></body></html>'
+                home = "/documentation/vega-lite/docs/" if path.startswith("/documentation/vega-lite/") else "/documentation/"
+                body = (f'<html><head><link rel="stylesheet" href="/documentation.css"></head>'
+                        f'<body><p>This page could not be loaded.</p><a href="">Retry</a> · '
+                        f'<a href="{home}">Documentation home</a></body></html>').encode()
                 status = HTTPStatus.BAD_GATEWAY
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")

@@ -278,13 +278,15 @@ function updateDocumentationSearchControls() {
   documentationNextMatch.disabled = total === 0;
 }
 
-function showDocumentationMatch(index, direction = "current") {
+function showDocumentationMatch(index, direction = "current", scroll = true) {
   if (!documentationMatches.length) return;
   activeDocumentationMatch = (index + documentationMatches.length) % documentationMatches.length;
   documentationMatches.forEach((mark, matchIndex) => mark.classList.toggle("documentation-search-current", matchIndex === activeDocumentationMatch));
   const match = documentationMatches[activeDocumentationMatch];
-  match.scrollIntoView({ block: "center", behavior: "smooth" });
   updateDocumentationSearchControls();
+  if (!scroll) return;
+  const view = documentationFrame.contentWindow;
+  view.scrollTo(0, view.scrollY + match.getBoundingClientRect().top - view.innerHeight / 2);
   recordEvent("guide.documentation_search_result_navigated", documentationEventPayload({
     query: documentationSearch.value.trim(),
     match_index: activeDocumentationMatch,
@@ -294,7 +296,7 @@ function showDocumentationMatch(index, direction = "current") {
   }));
 }
 
-function searchDocumentation() {
+function searchDocumentation(index = 0, scroll = true, logChange = true) {
   clearDocumentationHighlights();
   const query = documentationSearch.value.trim();
   const doc = documentationFrame.contentDocument;
@@ -332,21 +334,15 @@ function searchDocumentation() {
     node.replaceWith(fragment);
   });
   if (documentationMatches.length) {
-    if (!doc.querySelector("style[data-documentation-search-style]")) {
-      const style = doc.createElement("style");
-      style.dataset.documentationSearchStyle = "";
-      style.textContent = "mark[data-documentation-search]{background:#596326;color:inherit;border-radius:2px;padding:0 1px}mark.documentation-search-current{background:#e5ff6f;color:#171910;box-shadow:0 0 0 2px rgba(229,255,111,.22)}";
-      doc.head.append(style);
-    }
-    showDocumentationMatch(0, "search");
+    showDocumentationMatch(Math.max(0, index), "search", scroll);
   } else {
     updateDocumentationSearchControls();
   }
-  recordEvent("guide.documentation_search_changed", documentationEventPayload({ query, match_count: documentationMatches.length }));
+  if (logChange) recordEvent("guide.documentation_search_changed", documentationEventPayload({ query, match_count: documentationMatches.length }));
 }
 
+let searchTimer;
 function initializeDocumentationTools() {
-  let searchTimer;
   documentationSearch.addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(searchDocumentation, 180);
@@ -354,19 +350,24 @@ function initializeDocumentationTools() {
   documentationSearch.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    showDocumentationMatch(activeDocumentationMatch + (event.shiftKey ? -1 : 1), event.shiftKey ? "previous" : "next");
+    const results = document.querySelector("#guideResults");
+    clearTimeout(searchTimer);
+    if (documentationMatches[0]?.textContent.toLowerCase() !== documentationSearch.value.trim().toLowerCase()) {
+      searchDocumentation();
+      if (documentationMatches.length) {
+        results.hidden = true;
+        return;
+      }
+    }
+    if (!documentationMatches.length && !results.hidden) results.firstElementChild?.click();
+    else showDocumentationMatch(activeDocumentationMatch + (event.shiftKey ? -1 : 1), event.shiftKey ? "previous" : "next");
+    results.hidden = true;
   });
   documentationPreviousMatch.addEventListener("click", () => showDocumentationMatch(activeDocumentationMatch - 1, "previous"));
   documentationNextMatch.addEventListener("click", () => showDocumentationMatch(activeDocumentationMatch + 1, "next"));
   documentationJumpTop.addEventListener("click", () => {
     documentationFrame.contentWindow?.scrollTo({ top: 0, left: 0, behavior: "smooth" });
     recordEvent("guide.documentation_jumped_to_top", documentationEventPayload());
-  });
-  documentationFrame.addEventListener("load", () => {
-    documentationFrame.contentWindow?.scrollTo(0, 0);
-    clearDocumentationHighlights();
-    updateDocumentationSearchControls();
-    if (documentationSearch.value.trim()) searchDocumentation();
   });
 }
 
@@ -581,6 +582,7 @@ function setInitialSource() {
   const canRestore = currentStudyPhase === "practice" || hasResumableFormalSession();
   if (!canRestore && savedSource !== null) localStorage.removeItem(sourceStorageKey);
   editor.value = canRestore ? (savedSource || STARTER_SOURCE) : STARTER_SOURCE;
+  editorHistory.clear();
   updateEditorChrome();
 }
 
@@ -621,6 +623,7 @@ function renderTaskDescription(description) {
     } else {
       appendText(element, heading ? block.slice(3) : block);
     }
+    if (/^`[^`]+`$/.test(block)) element.className = "task-example";
     taskDescription.append(element);
   }
 }
@@ -677,12 +680,13 @@ function setStudyPhase(phase, sourceStorageScope) {
     : 'Independent work only. Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation and Tutorial provided in this platform.';
   document.querySelector(".task-guide").scrollTop = 0;
   documentationSearch.value = "";
+  clearDocumentationHighlights();
+  updateDocumentationSearchControls();
   document.querySelector("#documentationPanel").setAttribute("aria-label", practice ? "Python learning resources" : `${language} learning resources`);
   if (practice || language === "knitscript") {
     documentationFrame.title = practice ? "Python basics documentation" : "KnitScript documentation";
     tutorialFrame.title = practice ? "Python practice tutorial" : "KnitScript tutorial";
-    documentationFrame.src = practice ? "/python-guide.html" : "/documentation/";
-    tutorialFrame.src = practice ? "/python-tutorial.html" : "/tutorial.html";
+    guides.open(practice ? "/python-guide.html" : "/documentation/", practice ? "/python-tutorial.html" : "/tutorial.html");
     fileName.textContent = practice ? "practice.py" : "swatch.ks";
     editorLanguage.textContent = practice ? "Python" : "KnitScript";
     editor.setAttribute("aria-label", practice ? "Python practice source code" : "KnitScript source code");
@@ -696,8 +700,7 @@ function setStudyPhase(phase, sourceStorageScope) {
     editor.setAttribute("aria-label", "Vega-Lite JSON specification");
     documentationFrame.title = "Vega-Lite documentation";
     tutorialFrame.title = "Vega-Lite tutorial";
-    documentationFrame.src = "/documentation/vega-lite/docs/";
-    tutorialFrame.src = "/vega-guide.html";
+    guides.open("/documentation/vega-lite/docs/", "/vega-guide.html");
   }
   if (!practice && isRuntimeTask) {
     const name = language === "idyll" ? "Idyll" : "Penrose";
@@ -709,8 +712,7 @@ function setStudyPhase(phase, sourceStorageScope) {
     editor.setAttribute("aria-label", `${name} source code`);
     documentationFrame.title = language === "idyll" ? "Idyll documentation" : `${name} runtime guide`;
     tutorialFrame.title = `${name} tutorial`;
-    documentationFrame.src = language === "idyll" ? "/idyll-guide.html" : `/dsl-guide.html#${language}`;
-    tutorialFrame.src = `/${language}-tutorial.html`;
+    guides.open(language === "idyll" ? "/idyll-guide.html" : "/dsl-guide.html", `/${language}-tutorial.html`);
   }
   const article = !practice ? selectedTask?.article : "";
   document.querySelector("#taskArticle").hidden = !article;
@@ -773,7 +775,43 @@ function clearToast() {
   toast.textContent = "";
 }
 
+const expandPreview = document.querySelector("#expandPreview");
+const expandArticle = document.querySelector("#expandArticle");
+const taskArticle = document.querySelector("#taskArticle");
+let expandedPanel = null;
+
+function togglePanel(panel, button) {
+  const expand = expandedPanel === null;
+  const taskGuide = document.querySelector(".task-guide");
+  const scrollTop = expand ? taskGuide.scrollTop : expandedPanel.scrollTop;
+  expandedPanel = expand ? { panel, button, scrollTop } : null;
+  panel.classList.toggle("expanded", expand);
+  if (!expand && panel === taskArticle) taskGuide.scrollTop = scrollTop;
+  button.textContent = expand ? "Restore" : "Expand";
+  button.setAttribute("aria-expanded", String(expand));
+  for (const other of workspace.querySelectorAll(".panel, .guide-panel, .workspace-resizer")) {
+    other.inert = expand && !other.contains(panel);
+  }
+  for (const element of taskArticle.parentElement.children) {
+    if (element !== taskArticle) element.inert = expand && panel === taskArticle;
+  }
+  button.focus({ preventScroll: true });
+  recordEvent("layout.panel_toggled", { panel: panel.id || "compiledArticle", expanded: expand });
+}
+
+function restorePanel() {
+  if (expandedPanel) togglePanel(expandedPanel.panel, expandedPanel.button);
+}
+
+expandArticle.addEventListener("click", () => togglePanel(taskArticle, expandArticle));
+expandPreview.addEventListener("click", () => togglePanel(resultPanel, expandPreview));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !event.defaultPrevented) restorePanel();
+});
+
 function selectTab(name, logInteraction = false) {
+  if (name !== "visualization" && expandedPanel?.panel === resultPanel) restorePanel();
+  expandPreview.hidden = name !== "visualization" || language !== "idyll" || !visualizationOutput.querySelector("iframe");
   activeTab = name;
   tabs.forEach((tab) => {
     const selected = tab.dataset.tab === name;
@@ -818,6 +856,8 @@ function showResult(result, isSubmission = false) {
     consoleOutput.textContent = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
     knitoutOutput.textContent = result.svg || (result.ast ? JSON.stringify(result.ast, null, 2) : "");
     visualizationOutput.replaceChildren();
+    expandPreview.hidden = language !== "idyll" || !result.ok || activeTab !== "visualization";
+    if (expandPreview.hidden && expandedPanel?.panel === resultPanel) restorePanel();
     if (result.ok) {
       const frame = document.createElement("iframe");
       frame.title = `${editorLanguage.textContent} preview`;
@@ -1020,6 +1060,7 @@ async function executeSource(mode, trigger = "button") {
   }
 }
 
+const editorHistory = createEditorHistory(editor, [runButton, submitButton]);
 editor.addEventListener("input", (event) => {
   const currentSource = editor.value;
   recordEvent(eventTypeForInput(event.inputType), describeEdit(previousSource, currentSource, event.inputType));
@@ -1033,13 +1074,6 @@ editor.addEventListener("scroll", () => {
   lineNumbers.scrollTop = editor.scrollTop;
 });
 editor.addEventListener("keydown", (event) => {
-  if (event.key === "Tab") {
-    event.preventDefault();
-    const start = editor.selectionStart;
-    const end = editor.selectionEnd;
-    editor.setRangeText("  ", start, end, "end");
-    editor.dispatchEvent(new Event("input"));
-  }
   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     executeSource("run", "shortcut");
@@ -1051,6 +1085,7 @@ submitButton.addEventListener("click", () => executeSource("submit", "button"));
 resetButton.addEventListener("click", () => {
   const previousLength = editor.value.length;
   editor.value = STARTER_SOURCE;
+  editorHistory.clear();
   previousSource = STARTER_SOURCE;
   localStorage.setItem(sourceStorageKey, STARTER_SOURCE);
   updateEditorChrome();
@@ -1079,7 +1114,7 @@ document.querySelector("#copyTaskArticle").addEventListener("click", async () =>
 
 tabs.forEach((tab) => tab.addEventListener("click", () => selectTab(tab.dataset.tab, true)));
 initializeDocumentationTools();
-documentationViewTabs.forEach((tab) => tab.addEventListener("click", () => selectDocumentationView(tab.dataset.documentationView, true)));
+const guides = createGuideNavigation();
 const recordDocumentationView = attachDocumentationReading(documentationFrame, recordEvent);
 const recordTutorialView = attachDocumentationReading(tutorialFrame, recordEvent);
 closeCompletionButton.addEventListener("click", () => completionDialog.close());
@@ -1303,6 +1338,10 @@ taskSelect.addEventListener("change", async () => {
 window.addEventListener("message", event => {
   const frame = visualizationOutput.querySelector("iframe");
   if (!frame || event.source !== frame.contentWindow) return;
+  if (language === "idyll" && event.origin === "null" && event.data?.type === "idyll.close_expanded") {
+    if (expandedPanel?.panel === resultPanel) restorePanel();
+    return;
+  }
   if (language === "idyll" && event.origin === "null" && event.data?.type === "idyll.render_error") {
     consoleOutput.textContent = String(event.data.message || "Idyll preview failed");
     runSummary.textContent = "Idyll preview failed";

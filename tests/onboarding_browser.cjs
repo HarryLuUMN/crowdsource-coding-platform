@@ -93,8 +93,8 @@ async function main() {
       fs.writeFileSync(`/tmp/intro-${name}.png`, Buffer.from(shot.data,'base64'));
     };
     const checkPythonTutorial = async () => {
-      assert.equal(await evaluate("document.querySelector('#documentationFrame').getAttribute('src')"), '/python-guide.html');
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').getAttribute('src')"), '/python-tutorial.html');
+      assert.equal(await evaluate("document.querySelector('#documentationFrame').contentWindow.location.pathname"), '/python-guide.html');
+      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentWindow.location.pathname"), '/python-tutorial.html');
       await evaluate("document.querySelector('[data-documentation-view=tutorial]').click()");
       await waitFor("document.querySelector('#tutorialFrame').contentDocument?.querySelector('h1')?.textContent === 'Python practice tutorial'", "Practice must show its own step-by-step Python tutorial");
       assert.equal(await evaluate("document.querySelector('#tutorialFrame').hidden"), false);
@@ -108,7 +108,7 @@ async function main() {
     await waitFor("!document.querySelector('#submitButton').disabled", "Practice controls should load");
     assert.equal(await evaluate("document.querySelector('#howItWorksButton').hidden"), false);
     assert.equal(await evaluate("document.querySelector('#howItWorksButton').textContent"), 'Launch User Onboarding');
-    assert.equal(await evaluate("document.querySelector('#documentationFrame').getAttribute('src')"), '/python-guide.html');
+    assert.equal(await evaluate("document.querySelector('#documentationFrame').contentWindow.location.pathname"), '/python-guide.html');
     await waitFor("document.querySelector('#documentationFrame').contentDocument?.querySelector('h1')?.textContent === 'Python basics'", "Python practice documentation must load inside the frame");
     assert.equal(await evaluate("document.querySelector('#documentationFrame').contentWindow.scrollY"), 0);
     assert.equal(await evaluate("document.querySelector('.task-guide').scrollTop"), 0);
@@ -237,7 +237,7 @@ async function main() {
       assert.equal(await evaluate("activeTab"), 'console', `${dsl} transition must default to Console`);
       if (dsl === 'idyll') {
         await waitFor("document.querySelector('#documentationFrame').contentDocument?.querySelector('h1')?.textContent === 'Idyll documentation'", "Formal Idyll tasks must embed the dedicated documentation");
-        assert.equal(await evaluate("document.querySelector('#documentationFrame').getAttribute('src')"), '/idyll-guide.html');
+        assert.equal(await evaluate("document.querySelector('#documentationFrame').contentWindow.location.pathname"), '/idyll-guide.html');
         await evaluate("document.querySelector('#documentationSearch').value = 'TextInput'; searchDocumentation()");
         assert.equal(await evaluate("documentationMatches.length > 0"), true, 'Idyll documentation must be searchable');
       }
@@ -276,14 +276,35 @@ async function main() {
       const tutorialTitles = {'vega-lite':'Vega-Lite tutorial', idyll:'Idyll tutorial', penrose:'Penrose tutorial'};
       await evaluate("document.querySelector('[data-documentation-view=tutorial]').click()");
       await waitFor(`document.querySelector('#tutorialFrame').contentDocument?.title === ${JSON.stringify(tutorialTitles[dsl])}`, `${dsl} tutorial must load in the frame`);
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').getAttribute('src')"), tutorialPaths[dsl]);
+      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentWindow.location.pathname"), tutorialPaths[dsl]);
       assert.equal(await evaluate("document.querySelector('#tutorialFrame').hidden"), false);
       assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), true);
       assert.equal(await evaluate("documentationReadingSnapshot(document.querySelector('#tutorialFrame')).guide_kind"), 'tutorial');
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h2').length >= 5"), true);
+      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h2').length === 2 && document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h3').length >= 2"), true);
       await screenshot(`tutorial-${dsl}`);
+      await evaluate("history.back()");
+      await waitFor("!documentationFrame.hidden && tutorialFrame.hidden && !!documentationFrame.contentDocument?.querySelector('h1')", `${dsl} browser Back must return to readable documentation`);
+      await evaluate("document.querySelector('#guideForward').click()");
+      await waitFor("documentationFrame.hidden && !tutorialFrame.hidden", "Forward must restore the tutorial");
       await evaluate("document.querySelector('[data-documentation-view=documentation]').click()");
       assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), false);
+      if (dsl === 'vega-lite') {
+        await evaluate("documentationSearch.focus(); documentationSearch.value = 'brushing'; documentationSearch.dispatchEvent(new Event('input'))");
+        await waitFor("document.querySelector('#guideResults a')?.pathname.endsWith('/selection.html')", "Search must find interval selection by its everyday name");
+        await evaluate("documentationSearch.value = ''; documentationSearch.dispatchEvent(new Event('input'))");
+        assert.equal(await evaluate("document.querySelector('#guideResults').hidden"), true);
+      } else {
+        const section = dsl === 'idyll' ? '#workflow' : '#logic';
+        await evaluate("documentationFrame.contentWindow.scrollTo(0, 127)");
+        await evaluate(`documentationFrame.contentDocument.querySelector('a[href="${section}"]').click()`);
+        await waitFor("documentationFrame.contentWindow.scrollY > 200", "Section link must reach its heading");
+        const sectionY = await evaluate("documentationFrame.contentWindow.scrollY");
+        await evaluate("document.querySelector('#guideBack').click()");
+        await waitFor("documentationFrame.contentWindow.scrollY === 127", "Back must restore the original reading position");
+        await evaluate("document.querySelector('#guideForward').click()");
+        await waitFor(`documentationFrame.contentWindow.scrollY === ${sectionY}`, "Forward must restore the section");
+        if (dsl === 'idyll') assert.equal(await evaluate("documentationSearch.value"), "TextInput");
+      }
       for (const tab of ['console', 'visualization', 'knitout', 'tests']) {
         await evaluate(`document.querySelector('[data-tab=${tab}]').click(); document.querySelector('#runButton').click()`);
         await waitFor("!document.querySelector('#runButton').disabled && !document.querySelector('#resultContent').hidden", `${dsl} actual run must finish`, 60000);

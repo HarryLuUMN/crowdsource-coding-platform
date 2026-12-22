@@ -154,12 +154,44 @@ async function main() {
     assert.equal(await evaluate("document.querySelector('select').value",preview),'Games');
     assert.equal(await evaluate("document.querySelector('input[type=range]').value",preview),'190');
     assert.doesNotMatch(await article(), /Highlighted observations|No sales exceed/);
+    const resize = async (width, height) => {
+      await evaluate(`document.querySelector('#advanced-frame').style.cssText='border:0;width:${width}px;height:${height}px'`);
+      await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))", preview);
+    };
+    for (const [width, height] of [[760, 340], [350, 310], [250, 210], [1000, 850]]) {
+      await resize(width, height);
+      assert.deepEqual(await evaluate(`(() => {
+        const pin = document.querySelector('.idyll-pinned');
+        const chart = pin.querySelector('svg').getBoundingClientRect();
+        return [
+          document.querySelector('[aria-current="step"]').dataset.storyStep,
+          pin.querySelector('select').value, pin.querySelector('input[type=range]').value,
+          document.documentElement.scrollWidth <= innerWidth && pin.scrollWidth <= pin.clientWidth,
+          pin.getBoundingClientRect().top >= 0 && pin.getBoundingClientRect().bottom <= innerHeight,
+          [...pin.querySelectorAll('svg text')].every(label => {
+            const box = label.getBoundingClientRect();
+            return box.height >= 10 && box.left >= chart.left && box.right <= chart.right;
+          })
+        ];
+      })()`, preview), ['1', 'Games', '190', true, true, true], `Chart, story and controls at ${width}×${height}`);
+      if (width === 250) {
+        await scrollToStep(2);
+        assert.match(await article(), /No sales exceed/);
+        await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)", preview);
+        assert.ok(await evaluate(`document.querySelector('.idyll-story-step:last-of-type p').getBoundingClientRect().bottom
+          <= document.querySelector('.idyll-pinned').getBoundingClientRect().top`, preview), 'Last paragraph must scroll above the pinned chart');
+        await scrollToStep(1);
+        await resize(0, 0);
+      }
+    }
     await scrollToStep(0);
     assert.equal((await records()).length, 18);
     await scrollToStep(2);
     assert.match(await article(), /No sales exceed/);
     assert.equal(await evaluate("document.querySelector('#preview-error').hidden",preview),true);
     assert.equal(await evaluate("fetch('/api/health').then(()=>false).catch(()=>true)",preview),true,'Preview must retain network isolation');
+    await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}))', preview);
+    await waitFor("previewMessages.some(message => message.type === 'idyll.close_expanded')", 'Escape must reach the host even when the article has focus');
     console.log('Idyll linked views, three story stages, threshold summary, sticky geometry and reverse scrolling passed.');
     await checkLinkedVega({ evaluate, waitFor, send, sessionId });
   } finally {
