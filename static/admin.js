@@ -107,21 +107,32 @@ function showDashboard() {
   adminToken.value = "";
 }
 
+const pasteDetails = document.querySelector("#pasteDetails");
+let inspectorVersion = 0;
+
 function setInspector(title, content, meta = "") {
+  inspectorVersion++;
+  pasteDetails.hidden = true;
+  pasteDetails.replaceChildren();
+  inspectorContent.scrollTop = 0;
   inspectorTitle.textContent = title;
   inspectorMeta.textContent = meta;
   inspectorContent.textContent = typeof content === "string" ? content : JSON.stringify(content, null, 2);
 }
 
-async function loadFile(path) {
+async function loadFile(path, paste) {
   if (!state.selectedSessionId) return;
   setInspector(path, "Loading…");
+  const version = inspectorVersion;
   try {
     const file = await api(`/api/admin/sessions/${encodeURIComponent(state.selectedSessionId)}/file?path=${encodeURIComponent(path)}`);
+    if (version !== inspectorVersion) return;
     setInspector(file.path, file.content, `${formatBytes(file.size)}${file.truncated ? " · preview truncated" : ""}`);
   } catch (error) {
+    if (version !== inspectorVersion) return;
     setInspector(path, error.message);
   }
+  if (paste) showPasteSource(paste);
 }
 
 function renderMetrics(summary) {
@@ -232,8 +243,10 @@ function renderOverview() {
     tabContent.append(sectionHeader("Python practice pastes", "Collected before formal timing began."));
     practice.forEach((paste, index) => {
       const row = recordRow(`P${index + 1}`, "Practice", formatDate(paste?.pasted_at), "");
-      showPasteSource(row, paste);
-      row.addEventListener("click", () => setInspector("Practice paste", paste));
+      row.addEventListener("click", () => {
+        setInspector("Practice paste", paste);
+        showPasteSource(paste);
+      });
       tabContent.append(row);
     });
   }
@@ -248,7 +261,7 @@ function pasteLocation(paste) {
   return [first, lines].filter(Boolean).join(" · ");
 }
 
-function showPasteSource(row, paste) {
+function showPasteSource(paste, copySeq) {
   const sources = {
     documentation: "Documentation",
     task_description: "Task description",
@@ -258,9 +271,9 @@ function showPasteSource(row, paste) {
     external: "External (no internal match)",
   };
   const name = typeof paste?.source === "string" && Object.hasOwn(sources, paste.source) ? sources[paste.source] : "Unknown";
-  const main = row.querySelector(".record-main");
-  main.querySelector("strong").textContent += ` · ${name}`;
-  row.classList.add("paste-row");
+  pasteDetails.hidden = false;
+  pasteDetails.append(element("strong", "", "Source · " + name));
+  if (copySeq !== undefined) pasteDetails.append(element("div", "paste-location", `Copied at event #${copySeq}`));
   if (!paste || paste.source === "external") return;
   const details = [paste.source_title, paste.source_page, paste.source_section, pasteLocation(paste), paste.copy_method]
     .filter(value => typeof value === "string" && value);
@@ -269,8 +282,7 @@ function showPasteSource(row, paste) {
   }
   if (details.length) {
     const description = details.join(" · ");
-    main.append(element("span", "paste-location", description));
-    row.title = description;
+    pasteDetails.append(element("div", "paste-location", description));
   }
   if (typeof paste.source_text === "string" && paste.source_text) {
     const excerpt = element("code", "paste-excerpt");
@@ -280,7 +292,7 @@ function showPasteSource(row, paste) {
     if (typeof after === "string") excerpt.append(after);
     const selection = element("span", "paste-selection");
     selection.append(element("span", "", "Copied text highlighted in context"), excerpt);
-    row.append(selection);
+    pasteDetails.append(selection);
   }
 }
 
@@ -304,19 +316,17 @@ async function renderTimeline() {
   const copies = new Map();
   state.events.forEach((event) => {
     const row = recordRow(`#${event.seq}`, event.type || "unknown", formatDate(event.client_timestamp), `${event.elapsed_ms ?? "—"} ms`);
-    if (event.type === "clipboard.copy") {
-      showPasteSource(row, event.payload);
-      if (event.payload?.copy_event_id) copies.set(event.payload.copy_event_id, event.seq);
+    if (event.type === "clipboard.copy" && event.payload?.copy_event_id) {
+      copies.set(event.payload.copy_event_id, event.seq);
     }
-    if (event.type === "editor.paste") {
-      const paste = event.payload?.paste_source;
-      showPasteSource(row, paste);
-      const copySeq = copies.get(paste?.copy_event_id);
-      if (copySeq !== undefined) {
-        row.querySelector(".record-main").append(element("span", "", `Copied at event #${copySeq}`));
+    row.addEventListener("click", () => {
+      setInspector(`Event #${event.seq}`, event, event.type || "unknown");
+      if (event.type === "clipboard.copy") showPasteSource(event.payload);
+      if (event.type === "editor.paste") {
+        const paste = event.payload?.paste_source;
+        showPasteSource(paste, copies.get(paste?.copy_event_id));
       }
-    }
-    row.addEventListener("click", () => setInspector(`Event #${event.seq}`, event, event.type || "unknown"));
+    });
     tabContent.append(row);
   });
   setInspector("Raw event stream", state.events, `${state.events.length} events`);
@@ -343,13 +353,16 @@ function renderSteps() {
       recovered ? "recovered checkpoint" : `event #${step.eventSeq}`,
       recovered ? "recovered" : "",
     );
-    if (step.primaryLabel === "PASTE_CODE" || step.sourceEventType === "editor.paste") {
-      showPasteSource(row, step.pasteSource);
-    }
-    row.addEventListener("click", () => loadFile(step.sourcePath || `delta-observations/${step.file}`));
+    row.addEventListener("click", () => inspectStep(step));
     tabContent.append(row);
   });
-  loadFile(steps[steps.length - 1].sourcePath || `delta-observations/${steps[steps.length - 1].file}`);
+  inspectStep(steps.at(-1));
+}
+
+function inspectStep(step) {
+  const isPaste = step.primaryLabel === "PASTE_CODE" || step.sourceEventType === "editor.paste";
+  const paste = isPaste ? step.pasteSource || {} : null;
+  return loadFile(step.sourcePath || `delta-observations/${step.file}`, paste);
 }
 
 function renderCompiles() {

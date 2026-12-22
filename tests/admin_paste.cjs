@@ -40,7 +40,12 @@ async function click(selector) {
 }
 
 function checkSource() {
-  const row = document.querySelector(".paste-excerpt").closest(".paste-row");
+  const row = document.querySelector("#pasteDetails");
+  assert.equal(row.hidden, false);
+  for (const card of document.querySelectorAll(".record-row")) {
+    assert.doesNotMatch(card.textContent, /Guide|Documentation|External|Copied at|Code block|second line/);
+    assert.equal(card.title, "");
+  }
   assert.match(row.textContent, /Guide · \/guide.html · Functions · Code block 2 · Lines 3–4/);
   assert.equal(row.querySelector("mark").textContent, paste.source_text);
   assert.equal(row.querySelector("code").textContent, "Start\n" + paste.source_text + "\nEnd");
@@ -50,15 +55,24 @@ function checkSource() {
 async function main() {
   await new Promise(resolve => setImmediate(resolve));
   await click(".session-card");
+  await click(".record-row");
   checkSource();
   await click('[data-tab="timeline"]');
+  const details = document.querySelector("#pasteDetails");
+  assert.equal(details.hidden, true);
+  const rows = document.querySelectorAll(".record-row");
+  rows[0].click();
+  assert.match(details.textContent, /Documentation/);
+  rows[1].click();
   checkSource();
-  const rows = Array.from(document.querySelectorAll(".paste-row")).slice(1);
-  assert.match(rows[0].textContent, /Copied at event #7/);
-  assert.match(rows[1].textContent, /External \(no internal match\)/);
-  assert.match(rows[2].textContent, /Unknown/);
-  assert.match(rows[3].textContent, /Paragraph 3 line 3 → Paragraph 4 line 1/);
-  await click(".paste-row:nth-of-type(2)");
+  assert.match(details.textContent, /Copied at event #7/);
+  rows[2].click();
+  assert.match(details.textContent, /External \(no internal match\)/);
+  assert.equal(details.querySelector("mark"), null);
+  rows[3].click();
+  assert.match(details.textContent, /Unknown/);
+  rows[4].click();
+  assert.match(details.textContent, /Paragraph 3 line 3 → Paragraph 4 line 1/);
   assert.match(document.querySelector("#inspectorContent").textContent, /paste_source/);
   await click('[data-tab="steps"]');
   checkSource();
