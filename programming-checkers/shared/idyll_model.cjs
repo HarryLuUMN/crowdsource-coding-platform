@@ -99,8 +99,8 @@ function createModel(ast, data) {
         formatNumber(props.format || '0.2f');
       }
       if (name === 'select' || name === 'range') {
-        const allowed = new Set(['value', 'disabled', 'name', 'id', 'aria-label', 'title', ...(name === 'select' ? ['options'] : ['min', 'max', 'step'])]);
-        if (Object.keys(props).some(key => !allowed.has(key)) || props.disabled !== undefined && typeof props.disabled !== 'boolean') throw Error('Use only documented properties on a single-value Select or Range control.');
+        const allowed = new Set(['value', 'disabled', 'name', 'id', 'aria-label', 'title', ...(name === 'select' ? ['options', 'multiple'] : ['min', 'max', 'step'])]);
+        if (Object.keys(props).some(key => !allowed.has(key)) || props.disabled !== undefined && typeof props.disabled !== 'boolean') throw Error('Use only documented properties on a Select or Range control.');
         if (name === 'range' && ['value', 'min', 'max', 'step'].some(key => props[key] !== undefined && (typeof props[key] !== 'number' || !Number.isFinite(props[key])))) throw Error('Range values and bounds must be finite numbers.');
       }
       if (name === 'select') {
@@ -111,8 +111,17 @@ function createModel(ast, data) {
     }
     const visible = [];
     let text = '';
+    const textByContainer = Object.create(null);
+    function addText(value, ancestors) {
+      text += value + ' ';
+      for (const parent of ancestors) {
+        if (kind(parent) === 'step' || kind(parent) === 'pinned') {
+          textByContainer[parent.id] = (textByContainer[parent.id] || '') + value + ' ';
+        }
+      }
+    }
     const render = (node, ancestors = []) => {
-      if (node.type === 'textnode') { text += `${node.value} `; return; }
+      if (node.type === 'textnode') { addText(node.value, ancestors); return; }
       if (node.type !== 'component') return;
       const name = kind(node);
       if (name === 'conditional' && !property(node.properties?.if)) return;
@@ -121,7 +130,7 @@ function createModel(ast, data) {
       if (name === 'display') {
         const value = props.value === undefined ? props.var : props.value;
         const rendered = typeof value === 'number' ? formatNumber(props.format || '0.2f')(value) : String(value);
-        text += `${rendered} `;
+        addText(rendered, ancestors);
         visible[visible.length - 1].rendered = rendered;
       }
       if (name === 'switch') {
@@ -132,10 +141,10 @@ function createModel(ast, data) {
       for (const child of node.children || []) render(child, [...ancestors, node]);
     };
     render(ast);
-    return {visible, text, read};
+    return {visible, text, read, textByContainer};
   };
 
-  return {state, mutable, nodes};
+  return {state, mutable, definitions, nodes};
 }
 
 module.exports = {createModel, kind, sameRows, empty, test};
