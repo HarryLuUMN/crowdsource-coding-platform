@@ -1,182 +1,226 @@
-"""Check the indexed eight-object region task against source and real geometry."""
+"""Check the school diagram, one visible relationship at a time."""
+
 import json
 from pathlib import Path
 import subprocess
 
-from ..shared.geometry import relation_test
 from ..shared.results import make_test, summarize
+from .evidence import Diagram, predicate_set, valid_evidence
+from .source_evidence import read_objects, read_predicates, read_indexed_rules
 
 
-REQUIRED = {"U": "Set", "A": "Set", "B": "Set", "C": "Set", **{f"p_{i}": "Point" for i in range(4)}}
-MEMBERSHIP = {"p_0": {"A"}, "p_1": {"A", "B"}, "p_2": {"B", "C"}, "p_3": {"C"}}
-CLUB_RELATIONS = [
-    ("Subset", "A", "U"), ("Subset", "B", "U"), ("Subset", "C", "U"),
-    ("Intersecting", "A", "B"), ("Intersecting", "B", "C"), ("Disjoint", "A", "C"),
-]
-STUDENT_RELATIONS = [
-    ("In" if group in groups else "NotIn", point, group)
-    for point, groups in MEMBERSHIP.items() for group in ("A", "B", "C")
-]
+CLUBS = {
+    "A": "Art", "B": "Music", "C": "Science", "D": "Drama",
+    "E": "Robotics", "F": "Chess",
+}
+STUDENTS = {
+    "student_0": {"A", "B"},
+    "student_1": {"B", "C"},
+    "student_2": {"C", "D"},
+    "student_3": {"D", "A"},
+    "student_4": set(),
+    "student_5": {"C", "E"},
+    "student_6": {"C"},
+    "student_7": {"A", "B", "F"},
+    "student_8": {"B", "C", "F"},
+    "student_9": {"C", "D", "F"},
+    "student_10": {"D", "A", "F"},
+    "student_11": {"F"},
+}
+OVERLAPS = ["AB", "BC", "CD", "DA", "FA", "FB", "FC", "FD"]
+# Robotics lies inside Science, so it cannot overlap Art either.
+SEPARATE = ["AC", "BD", "EA", "EB", "ED", "EF"]
 
 
-def _predicate_set(items):
-    if not isinstance(items, list) or any(
-        not isinstance(item, dict) or not isinstance(item.get("name"), str)
-        or not isinstance(item.get("args"), list) or len(item["args"]) != 2
-        or not all(isinstance(arg, str) for arg in item["args"])
-        for item in items
-    ):
-        return None
-    return {(item["name"], tuple(item["args"])) for item in items}
-
-
-def _source_evidence(source, platform):
-    # Source is data for the trusted compiler, never executable JavaScript.
-    # These bounds also contain attempted enormous index expansions.
+def inspect_source(source, platform):
+    """Ask Penrose to expand the participant's original statements."""
     if not isinstance(source, str) or not source.strip() or len(source) > 100000:
-        return {"ok": False, "error": "Provide the compiled Substance source."}
-    root = Path(platform).resolve() if platform else Path(__file__).resolve().parents[2] / "crowdsource-code-platform"
+        return None
+    script = Path(__file__).with_name("source_evidence.cjs")
+    root = Path(platform or Path(__file__).resolve().parents[2])
     try:
-        completed = subprocess.run(
-            ["node", "--max-old-space-size=128", str(Path(__file__).with_name("source_evidence.mjs"))],
+        child = subprocess.run(
+            ["node", "--max-old-space-size=128", str(script)],
             input=json.dumps({"source": source, "platform": str(root)}),
             text=True, capture_output=True, timeout=10, check=False,
         )
-        if completed.returncode or len(completed.stdout) > 4000000:
-            return {"ok": False, "error": "The bounded Substance parser could not finish."}
-        return json.loads(completed.stdout)
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        return {"ok": False, "error": "The bounded Substance parser could not finish."}
+        if child.returncode or len(child.stdout) > 4_000_000:
+            return None
+        data = json.loads(child.stdout)
+        if not data.get("ok"):
+            return None
+        statements = data["statements"]
+        return {
+            "objects": read_objects(data["objects"]),
+            "predicates": predicate_set(read_predicates(statements)),
+            "rules": read_indexed_rules(data["original"], statements),
+        }
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return None
+
+
+def check_compiled(result):
+    """Your diagram runs without errors."""
+    # Read the compiler status before inspecting any drawing.
+    passed = False
+    if isinstance(result, dict) and result.get("ok") is True:
+        passed = valid_evidence(result.get("evidence"))
+    return make_test("compiled", check_compiled.__doc__, passed, "Check the Penrose error.")
+
+
+def check_objects(diagram):
+    """Only the school, the six clubs and the twelve students appear."""
+    # Missing circles and dots are checked separately below.
+    for name in diagram.objects:
+        if name != "U" and name not in CLUBS and name not in STUDENTS:
+            return make_test("object-set", check_objects.__doc__, False, f"Remove {name}.")
+    return make_test("object-set", check_objects.__doc__, True, "")
+
+
+def check_circle(diagram, name):
+    """Inside it, draw six smaller circles representing the Art Club (A), Music Club (B), Science Club (C), Drama Club (D), Robotics Club (E) and Chess Club (F)."""
+    # Test each club separately to identify the missing circle.
+    passed = False
+    if diagram.objects.get(name) == "Set" and name in diagram.shapes:
+        passed = True
+    label = f"A circle represents the {CLUBS[name]} Club ({name})."
+    return make_test(f"circle-{name}", label, passed, f"Draw a circle for {name}.")
+
+
+def check_school(diagram):
+    """Draw a large circle representing all students in the school (U)."""
+    # Compare sizes through the separate containment checks.
+    passed = False
+    if diagram.objects.get("U") == "Set" and "U" in diagram.shapes:
+        passed = True
+    return make_test("circle-U", check_school.__doc__, passed, "Draw the school circle U.")
+
+
+def check_dot(diagram, student):
+    """Add the following twelve labeled dots that each represent a student."""
+    # Test the declaration and the rendered dot for one name.
+    passed = False
+    if diagram.objects.get(student) == "Point" and student in diagram.shapes:
+        passed = True
+    return make_test(f"dot-{student}", f"A dot represents {student}.", passed, f"Draw {student}.")
+
+
+def check_label(diagram, name):
+    """Make sure all circles and dots are clearly labeled."""
+    # A label containing only blank spaces does not identify the object.
+    text = diagram.labels.get(name)
+    passed = False
+    if isinstance(text, str) and text.strip():
+        passed = True
+    return make_test(f"label-{name}", f"{name} has a visible label.", passed, f"Label {name}.")
+
+
+def check_inside_school(diagram, name):
+    """All twelve dots should be inside the school circle."""
+    # Require even the farthest edge of this dot or club to fit inside U.
+    relation = "In" if name in STUDENTS else "Subset"
+    passed = diagram.draws(relation, name, "U")
+    return make_test(f"{relation}-{name}-U", f"{name} is inside the school circle.", passed,
+                     f"Place {name} completely inside U.")
+
+
+def check_overlap(diagram, first, second):
+    """The circles in each pair should partially overlap."""
+    # The distance must be less than the radii's sum but greater than their difference.
+    passed = diagram.draws("Intersecting", first, second)
+    label = f"{CLUBS[first]} and {CLUBS[second]} partially overlap."
+    return make_test(f"Intersecting-{first}-{second}", label, passed, label)
+
+
+def check_separation(diagram, first, second):
+    """Circles for clubs that share no students should remain separate."""
+    # Neither circle may extend across the other circle's edge.
+    passed = diagram.draws("Disjoint", first, second)
+    label = f"{CLUBS[first]} and {CLUBS[second]} stay separate."
+    return make_test(f"Disjoint-{first}-{second}", label, passed, label)
+
+
+def check_robotics(diagram):
+    """Every Robotics Club student is in the Science Club, but not every Science Club student is in the Robotics Club."""
+    # Robotics is a proper subset, so coincident circles cannot pass.
+    passed = False
+    if diagram.draws("Subset", "E", "C") and not diagram.draws("Subset", "C", "E"):
+        passed = True
+    return make_test("Subset-E-C", check_robotics.__doc__, passed, "Place E completely inside C.")
+
+
+def check_membership(diagram, student, club):
+    """Place each dot inside the circles of all the clubs that student belongs to and outside all the others."""
+    # Check one pair at a time. The indexed source is checked independently.
+    if club in STUDENTS[student]:
+        relation = "In"
+        position = "inside"
+    else:
+        relation = "NotIn"
+        position = "outside"
+    passed = diagram.draws(relation, student, club)
+    label = f"{student} is {position} the {CLUBS[club]} Club circle."
+    return make_test(f"{relation}-{student}-{club}", label, passed, label)
+
+
+def check_consistency(diagram):
+    """Your program contains no conflicting relationships."""
+    # Do not accept a contradictory statement just because the solver drew the right region.
+    for relation, (first, second) in diagram.predicates:
+        if not diagram.draws(relation, first, second):
+            return make_test("consistent-relations", check_consistency.__doc__, False,
+                             f"Check {relation}({first}, {second}).")
+    return make_test("consistent-relations", check_consistency.__doc__, True, "")
+
+
+def check_indexed_memberships(diagram, parsed):
+    """Use indexed statements with where conditions to describe repeated membership patterns."""
+    # Match the expanded source to the rendered submission. A comment, a declaration
+    # or a condition that produces no repeated memberships cannot satisfy this check.
+    passed = False
+    if parsed and parsed["objects"] == diagram.objects and parsed["predicates"] == diagram.predicates:
+        for rule in parsed["rules"]:
+            if not rule["hasWhere"]:
+                continue
+            students = set()
+            for fact in rule["predicates"]:
+                student, club = fact["args"]
+                if student not in STUDENTS or club not in CLUBS:
+                    continue
+                expected = "In" if club in STUDENTS[student] else "NotIn"
+                if fact["name"] == expected:
+                    students.add(student)
+            if len(students) >= 2:
+                passed = True
+                break
+    return make_test("where", check_indexed_memberships.__doc__, passed,
+                     "Use a where condition to describe a shared club membership pattern.")
 
 
 def check(result, task_id, *, source=None, platform=None):
-    compiled = isinstance(result, dict) and result.get("ok") is True
-    evidence = result.get("evidence", {}) if compiled else {}
-    predicates = _predicate_set(evidence.get("predicates")) if isinstance(evidence, dict) else None
-    valid = (isinstance(evidence, dict) and predicates is not None
-             and all(isinstance(evidence.get(key), dict) for key in ("objects", "labels", "shapes")))
-    tests = [make_test("compiled", "Your diagram runs without errors.", compiled and valid,
-                       "Fix the error and run your diagram again.")]
-    if not valid:
+    tests = [check_compiled(result)]
+    if not tests[0]["passed"]:
         return summarize(task_id, tests)
-
-    groups = {"U": "school", "A": "Art Club", "B": "Music Club", "C": "Science Club"}
-    shapes = evidence["shapes"]
-    objects = evidence["objects"]
-    present = {name for name, kind in REQUIRED.items() if objects.get(name) == kind and name in shapes}
-    students = MEMBERSHIP.keys() & present
-    for name, group in groups.items():
-        tests.append(make_test(f"circle-{name}", f"A circle represents the {group} ({name}).",
-                               name in present,
-                               f"Create a set named {name} for the {group}."))
-    tests.append(make_test("students", "Four dots represent the four students.",
-                           students == MEMBERSHIP.keys(),
-                           "Draw a dot for each student from p_0 through p_3."))
-    for key, names, label in (("circle-labels", groups, "Each circle has a visible label."),
-                              ("student-labels", MEMBERSHIP, "Each student has a visible label.")):
-        available = [name for name in names if name in present]
-        if not available:
-            continue
-        missing = [name for name in available if not isinstance(evidence["labels"].get(name), str)
-                   or not evidence["labels"][name].strip()]
-        tests.append(make_test(key, label, not missing, f"Add a visible label for {', '.join(missing)}."))
-
-    # The club rules require both a stated relationship and a matching drawing.
-    for name, a, b in CLUB_RELATIONS:
-        if a not in present or b not in present:
-            continue
-        relation = relation_test(name, a, b, True, predicates, shapes)
-        if name == "Subset":
-            label = f"The {groups[a]} circle is completely inside the school circle."
-            hint = f"Place the {groups[a]} circle completely inside the school circle."
-        elif name == "Intersecting":
-            label = f"The {groups[a]} and {groups[b]} circles partially overlap."
-            hint = f"Make the {groups[a]} and {groups[b]} circles overlap without either enclosing the other."
-        else:
-            label = "The Art Club and Science Club circles do not overlap."
-            hint = "Keep the Art Club and Science Club circles separate."
-        tests.append(make_test(relation["id"], label, relation["passed"], hint))
-
-    # Test the drawing independently of the statements about club membership.
-    # A correctly placed dot can still be missing an explicit membership rule.
-    def drawn(name, a, b):
-        return relation_test(name, a, b, True, {(name, (a, b))}, shapes)["passed"]
-
-    clubs = present & {"A", "B", "C"}
-    if len(clubs) >= 2:
-        nested = any(drawn("Subset", a, b) for a in clubs for b in clubs if a != b)
-        tests.append(make_test("no-nesting", "No club circle is completely inside another club circle.",
-                               not nested, "Move the club circles so none completely surrounds another."))
-    if "U" in present and students:
-        outside = [p for p in sorted(students) if not relation_test("In", p, "U", True, predicates, shapes)["passed"]]
-        tests.append(make_test("students-in-school", "All four students are inside the school circle.",
-                               not outside, f"Place {', '.join(outside)} inside the school circle."))
-
-    missing = {"In": [], "NotIn": []}
-    for name, point, club in STUDENT_RELATIONS:
-        if point not in students or club not in clubs:
-            continue
-        position = "inside" if name == "In" else "outside"
-        tests.append(make_test(f"{name}-{point}-{club}", f"Student {point} is {position} the {groups[club]} circle.",
-                               drawn(name, point, club), f"Place {point} {position} the {groups[club]} circle."))
-        if (name, (point, club)) not in predicates:
-            missing[name].append(f"{point} {position} the {groups[club]} circle")
-    if clubs and students:
-        tests.extend([
-            make_test("membership-in", "Your program states which clubs each student belongs to.", not missing["In"],
-                      f"Include statements placing {', '.join(missing['In'])}."),
-            make_test("membership-out", "Your program states which clubs each student does not belong to.", not missing["NotIn"],
-                      f"Include statements placing {', '.join(missing['NotIn'])}."),
-        ])
-
-    if objects.keys() - REQUIRED.keys():
-        tests.append(make_test("object-set", "Only the requested circles and dots appear.", False,
-                               "Keep only the school, the three clubs, and the four students."))
-    if not students:
-        return summarize(task_id, tests)
-
-    parsed = _source_evidence(source, platform)
-    # Match source to compiled facts before accepting syntax evidence. Parser
-    # locations distinguish real expanded rules from comments or dead code.
-    source_matches = (parsed.get("ok") is True and parsed.get("objects") == evidence["objects"]
-                      and _predicate_set(parsed.get("predicates")) == predicates)
-    indexed = parsed.get("indexed", []) if source_matches else []
-    wanted_points = set(MEMBERSHIP)
-    indexed_points = {name for rule in indexed if rule.get("objectType") == "Point" for name in rule.get("names", [])}
-
-    # Partial overlap and separation can be written in either order.
-    def normalized(fact):
-        name, args = fact
-        return name, tuple(sorted(args)) if name in {"Disjoint", "Intersecting"} else args
-
-    memberships = {(name, (p, c)) for name, p, c in STUDENT_RELATIONS}
-    memberships.update(("In", (p, "U")) for p in MEMBERSHIP)
-    required_predicates = memberships | {normalized((name, (a, b))) for name, a, b in CLUB_RELATIONS}
-
-    # Required relationships have their own placement checks above. Inspect
-    # extra statements for contradictions without reporting failures twice.
-    extras = {normalized(fact) for fact in predicates} - required_predicates
-    consistent = all(name not in {"In", "NotIn"} and drawn(name, a, b)
-                     for name, (a, b) in extras)
-    tests.append(make_test("consistent-relations", "Your program contains no conflicting statements about club memberships.",
-                           consistent, "Remove statements that conflict with the club or student memberships."))
-
-    def generated(rule):
-        return (_predicate_set(rule.get("predicates", [])) or set()) & memberships
-
-    repeated = any(rule.get("type") == "ApplyPredicate" and len(generated(rule)) >= 2 for rule in indexed)
-    where = any(rule.get("hasWhere") and (generated(rule) or set(rule.get("names", [])) & wanted_points)
-                for rule in indexed)
-    if not source_matches:
-        tests.append(make_test("source-evidence", "Your program matches the diagram.", False,
-                               "Run the current program again before submitting."))
-    else:
-        tests.extend([
-            make_test("indexed-points", "You use indexed statements to create the four students.",
-                      indexed_points == wanted_points, "Use indexed statements to create p_0 through p_3."),
-            make_test("indexed-relations", "You use indexed statements to describe repeated membership patterns.",
-                      repeated, "Use an indexed statement to describe more than one membership."),
-            make_test("where", "You use a where condition to select the intended students.", bool(where),
-                      "Use a where condition in an indexed statement that selects students for the diagram."),
-        ])
+    diagram = Diagram(result["evidence"])
+    tests.append(check_objects(diagram))
+    tests.append(check_school(diagram))
+    for club in CLUBS:
+        tests.append(check_circle(diagram, club))
+    for student in STUDENTS:
+        tests.append(check_dot(diagram, student))
+    for name in ["U", *CLUBS, *STUDENTS]:
+        tests.append(check_label(diagram, name))
+        if name != "U":
+            tests.append(check_inside_school(diagram, name))
+    for first, second in OVERLAPS:
+        tests.append(check_overlap(diagram, first, second))
+    for first, second in SEPARATE:
+        tests.append(check_separation(diagram, first, second))
+    tests.append(check_robotics(diagram))
+    for student in STUDENTS:
+        for club in CLUBS:
+            tests.append(check_membership(diagram, student, club))
+    tests.append(check_consistency(diagram))
+    parsed = inspect_source(source, platform)
+    tests.append(check_indexed_memberships(diagram, parsed))
     return summarize(task_id, tests)

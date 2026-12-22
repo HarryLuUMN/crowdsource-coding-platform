@@ -112,7 +112,7 @@ async function main() {
     assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
     for (let index = 0; index < tasks.length; index++) {
       if (index === 1) {
-        await enterSource(sources[index].replace("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3"));
+        await enterSource(sources[index].replace("Set U, A, B, C, D, E, F", "Set U, A, B, C, D, E, F, X"));
         await evaluate("executeSource('submit')");
         assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
         assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');

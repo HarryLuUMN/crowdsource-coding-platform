@@ -25,7 +25,8 @@ async function run(source) {
     substance: source,
     domain,
     style: fs.readFileSync(fileURLToPath(new URL("static/penrose-style.sty", root)), "utf8"),
-    variation: "autodsl-eval-v1",
+    // Dense diagrams can get stuck in a local minimum with the small-layout seed.
+    variation: substance.isOk() && substance.value.objs.size > 8 ? "autodsl-eval-v11" : "autodsl-eval-v1",
   });
   if (compiled.isErr()) {
     return { ok: false, error: { type: compiled.error.errorType || "PenroseError", message: showError(compiled.error) } };

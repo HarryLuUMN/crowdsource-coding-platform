@@ -1,16 +1,39 @@
-Set U, A, B, C
-Point p_i for i in [0, 3]
+Set U, A, B, C, D, E, F
+Point student_i for i in [0, 11]
 Subset(A, U)
 Subset(B, U)
 Subset(C, U)
+Subset(D, U)
+Subset(E, U)
+Subset(F, U)
+Subset(E, C)
+
 Intersecting(A, B)
 Intersecting(B, C)
+Intersecting(C, D)
+Intersecting(D, A)
+Intersecting(F, A)
+Intersecting(F, B)
+Intersecting(F, C)
+Intersecting(F, D)
 Disjoint(A, C)
-In(p_i, U) for i in [0, 3]
-In(p_i, A) for i in [0, 1]
-NotIn(p_i, A) for i in [2, 3]
-In(p_i, B) for i in [1, 2]
-NotIn(p_i, B) for i in [0, 3] where i == 0 || i == 3
-In(p_i, C) for i in [2, 3]
-NotIn(p_i, C) for i in [0, 1]
+Disjoint(B, D)
+Disjoint(E, A)
+Disjoint(E, B)
+Disjoint(E, D)
+Disjoint(E, F)
+
+In(student_i, U) for i in [0, 11]
+In(student_i, A) for i in [0, 11] where i == 0 || i == 3 || i == 7 || i == 10
+NotIn(student_i, A) for i in [0, 11] where i != 0 && i != 3 && i != 7 && i != 10
+In(student_i, B) for i in [0, 11] where i == 0 || i == 1 || i == 7 || i == 8
+NotIn(student_i, B) for i in [0, 11] where i != 0 && i != 1 && i != 7 && i != 8
+In(student_i, C) for i in [0, 11] where i == 1 || i == 2 || i == 5 || i == 6 || i == 8 || i == 9
+NotIn(student_i, C) for i in [0, 11] where i != 1 && i != 2 && i != 5 && i != 6 && i != 8 && i != 9
+In(student_i, D) for i in [0, 11] where i == 2 || i == 3 || i == 9 || i == 10
+NotIn(student_i, D) for i in [0, 11] where i != 2 && i != 3 && i != 9 && i != 10
+In(student_5, E)
+NotIn(student_i, E) for i in [0, 11] where i != 5
+In(student_i, F) for i in [7, 11]
+NotIn(student_i, F) for i in [0, 6]
 AutoLabel All
