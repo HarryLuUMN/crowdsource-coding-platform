@@ -92,6 +92,11 @@ Next lap [Display value:`+laps + 1` format:".0f" /]</code></pre>
       <pre><code>[var name:"pattern" value:"Dots" /]
 [Select value:pattern options:`["Dots", "Stripes"]` /]
 [Display value:pattern /]</code></pre>
+      <h3>Select with multiple choices</h3>
+      <p>Set <code>multiple:true</code> to show a checkbox for each option. Bind <code>value</code> to an array of the selected values. Unchecking every option leaves an empty array. Use <code>includes</code> to test whether a particular value is selected.</p>
+      <pre><code>[var name:"patterns" value:`["Dots"]` /]
+[Select multiple:true value:patterns options:`["Dots", "Stripes"]` /]
+[Conditional if:`patterns.includes("Dots")`]Dots selected[/Conditional]</code></pre>
       <h3>Boolean and Checkbox</h3>
       <p>Both names create a checkbox. Its <code>value</code> is a Boolean, initially <code>false</code> unless supplied.</p>
 
@@ -136,6 +141,12 @@ Quick laps [Display value:`fast.length` format:".0f" /]</code></pre>
         <dd><code>times.slice(0, 2)</code> copies the first two items. The end position is excluded.</dd>
       </dl>
 
+      <h3>Counting distinct values</h3>
+      <p>To count each city once, keep a name only if its position matches the first time that name appears. The second argument to <code>filter</code>’s callback is the position, starting at zero.</p>
+      <pre><code>[var name:"cities" value:`["Oslo", "Lima", "Oslo"]` /]
+[derived name:"uniqueCities" value:`cities.filter((city, i) =&gt; cities.findIndex(item =&gt; item === city) === i)` /]
+Cities visited [Display value:`uniqueCities.length` format:".0f" /]</code></pre>
+
       <h2 id="data-views">Data, Table and Chart</h2>
       <p><code>data</code> loads the bundled file. Use the supplied declaration with its exact <code>name</code> and <code>source</code> strings. For a small example, a <code>var</code> can hold records directly.</p>
       <pre><code>[var name:"prints" value:`[
@@ -171,7 +182,7 @@ Phase [Display value:`tide + 1` format:".0f" /]
 [/Pinned]
 [/Scroller]</code></pre>
       <p>Give each <code>Step</code> an integer <code>index</code> from 0 to 20 in sequence. A step becomes active when its top reaches 40% of the preview height. Scrolling back changes the index again.</p>
-      <p><code>Pinned</code> takes no properties. Put it alongside the steps inside <code>Scroller</code>. Its contents stay in view as the text scrolls.</p>
+      <p><code>Pinned</code> takes no properties. Put it alongside the steps inside <code>Scroller</code>. Its contents stay in view as the text scrolls. To keep a changing heading visible above the other contents, put a <code>Display</code> on its own first line, then leave a blank line before adding controls.</p>
 
       <h2 id="workflow">Run and troubleshoot</h2>
       <p>Choose <strong>Run</strong>, then open <strong>Compiled Article</strong> to try an interaction. After editing the source, run it again.</p>

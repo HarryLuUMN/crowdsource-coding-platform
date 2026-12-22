@@ -4,7 +4,7 @@ const IdyllDocument = require("idyll-document/dist/cjs/runtime").default;
 const studyComponents = require("./idyll-study-components");
 const falafel = require("falafel");
 
-const names = ["range", "display", "dynamic", "conditional", "button", "boolean", "select", "text-input", "switch", "case", "default", "inline", "text-container", "h1", "h2", "h3", "h4", "h5", "h6"];
+const names = ["range", "display", "dynamic", "conditional", "button", "boolean", "text-input", "switch", "case", "default", "inline", "text-container", "h1", "h2", "h3", "h4", "h5", "h6"];
 const components = {};
 const modules = {
   range: require("idyll-components/dist/cjs/range"),
@@ -13,7 +13,6 @@ const modules = {
   conditional: require("idyll-components/dist/cjs/conditional"),
   button: require("idyll-components/dist/cjs/button"),
   boolean: require("idyll-components/dist/cjs/boolean"),
-  select: require("idyll-components/dist/cjs/select"),
   "text-input": require("idyll-components/dist/cjs/text-input"),
   switch: require("idyll-components/dist/cjs/switch"),
   case: require("idyll-components/dist/cjs/case"),

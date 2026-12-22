@@ -119,6 +119,11 @@ async function main() {
     await render(story, sales);
     await waitFor("document.querySelectorAll('[data-story-step]').length===3",'Three story steps must render',preview);
     const article = () => evaluate("document.querySelector('.idyll-pinned').innerText", preview);
+    const summary = () => evaluate("document.querySelectorAll('[data-story-step]')[2].innerText", preview);
+    const toggle = async category => {
+      await evaluate(`document.querySelector('input[type=checkbox][value="${category}"]').click()`, preview);
+      await delay(100);
+    };
     const records = () => evaluate("JSON.parse(document.querySelector('[data-chart-data]').dataset.chartData)", preview);
     const scrollToStep = async index => {
       await evaluate(`(()=>{const step=document.querySelector('[data-story-step="${index}"]');window.scrollTo(0,window.scrollY+step.getBoundingClientRect().top-window.innerHeight*0.3);})()`,preview);
@@ -127,19 +132,33 @@ async function main() {
     await scrollToStep(0);
     assert.equal((await records()).length, 18);
     assert.match(await article(), /Overview/);
-    assert.doesNotMatch(await article(), /Highlighted observations/);
+    const gamesColor = () => evaluate("document.querySelector('[data-category=Games]').getAttribute('stroke')", preview);
+    const originalColor = await gamesColor();
+    assert.doesNotMatch(await article(), /Highlighted months/);
     await scrollToStep(1);
     assert.match(await article(), /Focus/);
     assert.deepEqual(await records(), sales.filter(row => row.category === "Books"));
-    await setControl("select", "Games");
+    await toggle("Games");
+    assert.deepEqual(await records(), sales.filter(row => row.category !== "Music"));
+    await scrollToStep(2);
+    assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview), 5);
+    assert.match(await summary(), /Highlighted months:\s*3/);
+    assert.match(await summary(), /Highlighted sales total:\s*920/);
+    await toggle("Books");
+    await toggle("Games");
+    assert.equal((await records()).length, 0);
+    assert.match(await summary(), /No sales exceed/);
+    await toggle("Games");
+    await scrollToStep(1);
     assert.deepEqual(await records(), sales.filter(row => row.category === "Games"));
+    assert.equal(await gamesColor(), originalColor, "Filtering categories must preserve the line color");
     await setControl("input[type=range]", 150);
     await scrollToStep(2);
     assert.match(await article(), /Threshold/);
     assert.deepEqual(await records(), sales.filter(row => row.category === "Games"));
     assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview), 2);
-    assert.match(await article(), /Highlighted observations:\s*2/);
-    assert.match(await article(), /Highlighted sales total:\s*365/);
+    assert.match(await summary(), /Highlighted months:\s*2/);
+    assert.match(await summary(), /Highlighted sales total:\s*365/);
     const pinBefore=await evaluate("document.querySelector('.idyll-pinned').getBoundingClientRect().top",preview);
     await evaluate("window.scrollBy(0,100)",preview);
     await delay(100);
@@ -147,13 +166,13 @@ async function main() {
     assert.ok(Math.abs(pinBefore-pinAfter)<2,'Pinned region must stay visible while the article scrolls');
     await setControl("input[type=range]", 190);
     assert.equal(await evaluate("document.querySelectorAll('.idyll-chart-highlight').length",preview), 0);
-    assert.match(await article(), /Highlighted observations:\s*0/);
-    assert.match(await article(), /Highlighted sales total:\s*0/);
-    assert.equal((await article()).split("No sales exceed the threshold.").length, 2);
+    assert.match(await summary(), /Highlighted months:\s*0/);
+    assert.match(await summary(), /Highlighted sales total:\s*0/);
+    assert.equal((await summary()).split("No sales exceed the threshold.").length, 2);
     await scrollToStep(1);
-    assert.equal(await evaluate("document.querySelector('select').value",preview),'Games');
+    assert.equal(await evaluate("document.querySelector('input[type=checkbox]:checked').value",preview),'Games');
     assert.equal(await evaluate("document.querySelector('input[type=range]').value",preview),'190');
-    assert.doesNotMatch(await article(), /Highlighted observations|No sales exceed/);
+    assert.doesNotMatch(await article(), /Highlighted months|No sales exceed/);
     const resize = async (width, height) => {
       await evaluate(`document.querySelector('#advanced-frame').style.cssText='border:0;width:${width}px;height:${height}px'`);
       await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))", preview);
@@ -165,7 +184,7 @@ async function main() {
         const chart = pin.querySelector('svg').getBoundingClientRect();
         return [
           document.querySelector('[aria-current="step"]').dataset.storyStep,
-          pin.querySelector('select').value, pin.querySelector('input[type=range]').value,
+          pin.querySelector('input[type=checkbox]:checked').value, pin.querySelector('input[type=range]').value,
           document.documentElement.scrollWidth <= innerWidth && pin.scrollWidth <= pin.clientWidth,
           pin.getBoundingClientRect().top >= 0 && pin.getBoundingClientRect().bottom <= innerHeight,
           [...pin.querySelectorAll('svg text')].every(label => {
@@ -174,12 +193,21 @@ async function main() {
           })
         ];
       })()`, preview), ['1', 'Games', '190', true, true, true], `Chart, story and controls at ${width}×${height}`);
+      const stage = await evaluate(`(() => {
+        const pin = document.querySelector('.idyll-pinned');
+        pin.scrollTop = pin.scrollHeight;
+        const title = pin.querySelector('.idyll-display');
+        const top = title.getBoundingClientRect().top - pin.getBoundingClientRect().top;
+        pin.scrollTop = 0;
+        return [title.textContent, top >= 0 && top < 24];
+      })()`, preview);
+      assert.deepEqual(stage, ['Focus', true], 'The current section name stays visible when the pinned region scrolls');
       if (width === 250) {
         await scrollToStep(2);
-        assert.match(await article(), /No sales exceed/);
+        assert.match(await summary(), /No sales exceed/);
         await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)", preview);
         assert.ok(await evaluate(`document.querySelector('.idyll-story-step:last-of-type p').getBoundingClientRect().bottom
-          <= document.querySelector('.idyll-pinned').getBoundingClientRect().top`, preview), 'Last paragraph must scroll above the pinned chart');
+          >= document.querySelector('.idyll-pinned').getBoundingClientRect().bottom`, preview), 'The last paragraph must be visible below the pinned chart');
         await scrollToStep(1);
         await resize(0, 0);
       }
@@ -187,7 +215,7 @@ async function main() {
     await scrollToStep(0);
     assert.equal((await records()).length, 18);
     await scrollToStep(2);
-    assert.match(await article(), /No sales exceed/);
+    assert.match(await summary(), /No sales exceed/);
     assert.equal(await evaluate("document.querySelector('#preview-error').hidden",preview),true);
     assert.equal(await evaluate("fetch('/api/health').then(()=>false).catch(()=>true)",preview),true,'Preview must retain network isolation');
     await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}))', preview);

@@ -14,6 +14,29 @@ function rows(value, name, reference = false) {
   return value;
 }
 
+const SingleSelect = require("idyll-components/dist/cjs/select").default;
+
+function Select(props) {
+  if (!props.multiple) return h(SingleSelect, props);
+  const { options, value, updateProps, disabled, label } = props;
+  if (!Array.isArray(value) || !Array.isArray(options) || options.length > 100) {
+    throw new Error("A multiple Select needs an array of selected values and up to 100 options.");
+  }
+  const choices = options.map(option => typeof option === "string" ? { value: option, label: option } : option);
+  const boxes = choices.map(choice => {
+    const onChange = event => {
+      const selected = new Set(value);
+      if (event.target.checked) selected.add(choice.value);
+      else selected.delete(choice.value);
+      updateProps({ value: choices.map(item => item.value).filter(item => selected.has(item)) });
+    };
+    return h("label", { key: choice.value },
+      h("input", { type: "checkbox", value: choice.value, checked: value.includes(choice.value), disabled, onChange }),
+      choice.label || choice.value);
+  });
+  return h("span", { className: "idyll-multiselect", role: "group", "aria-label": label || "Choose one or more options" }, boxes);
+}
+
 function Table({ data = [], label = "Sales records" }) {
   const records = rows(data, "Table data");
   return h("div", { className: "idyll-table-wrapper", "data-table-count": records.length },
@@ -52,7 +75,13 @@ function Chart({ data = [], type = "point", x = "month", y = "sales", color = "c
   const minimum = Math.min(0, ...records.map(row => row.sales), ...baseline.map(row => row.sales));
   const px = month => left + (months.length < 2 ? plotWidth / 2 : months.indexOf(month) / (months.length - 1) * plotWidth);
   const py = value => top + (maximum - value) / (maximum - minimum) * plotHeight;
-  const categoryColor = category => colors[categories.indexOf(category) % colors.length];
+  const palette = React.useRef(new Map());
+  for (const category of categories) {
+    if (!palette.current.has(category)) {
+      palette.current.set(category, colors[palette.current.size % colors.length]);
+    }
+  }
+  const categoryColor = category => palette.current.get(category);
   const path = values => values.slice().sort((a, b) => Date.parse(a.month) - Date.parse(b.month)).map(row => `${px(row.month)},${py(row.sales)}`).join(" ");
   const marks = [];
   if (type === "line") categories.forEach(category => marks.push(h("polyline", {
@@ -157,4 +186,4 @@ class Scroller extends React.Component {
   }
 }
 
-module.exports = { Table, Chart, Scroller, Step, Pinned };
+module.exports = { Select, Table, Chart, Scroller, Step, Pinned };

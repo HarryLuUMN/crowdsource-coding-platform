@@ -8,6 +8,9 @@
     body { margin: 0; padding: clamp(10px, 3vw, 24px); font: 16px/1.6 system-ui, sans-serif; color: #172033; background: white; overflow-wrap: anywhere; }
     input, button, select { box-sizing: border-box; max-width: 100%; font: inherit; }
     input[type="range"] { width: 220px; margin-inline: 0; vertical-align: middle; }
+    .idyll-multiselect { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; max-width: 100%; }
+    .idyll-multiselect label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .idyll-multiselect input { margin: 0; accent-color: #2563eb; }
     pre { white-space: pre-wrap; }
     .idyll-table-wrapper { overflow-x: auto; }
     .idyll-sales-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -25,6 +28,7 @@
     .idyll-story-step[data-active="true"] { border-top-color: #2563eb; }
     .idyll-pinned { grid-column: 2; grid-row: 1 / span var(--story-steps); position: sticky; top: 8px; box-sizing: border-box; max-height: calc(100vh - 16px); overflow: auto; padding: clamp(8px, 1.5vw, 14px); border: 1px solid #dbe3ed; border-radius: 8px; background: white; }
     .idyll-pinned > :first-child { margin-top: 0; }
+    .idyll-pinned > :first-child:is(.idyll-display, :has(.idyll-display)):not(:has(input, select, svg)) { display: block; position: sticky; top: 0; z-index: 1; background: white; font-weight: 650; box-shadow: 0 -16px white; }
     .idyll-pinned > :last-child { margin-bottom: 0; }
     .idyll-pinned input[type="range"] { max-width: calc(100% - 40px); margin-right: 4px; }
     .idyll-pinned .idyll-sales-chart { margin: 8px 0 0; }
@@ -34,9 +38,9 @@
       h1, h2 { line-height: 1.2; margin-block: 0.5em; }
     }
     @media (max-width: 480px) {
-      .idyll-scroller { grid-template-columns: minmax(0, 1fr); --pin-height: 55vh; }
-      .idyll-story-step:last-of-type { min-height: calc(100vh - var(--pin-height)); padding-bottom: var(--pin-height); }
-      .idyll-pinned { grid-column: 1; align-self: end; top: auto; bottom: 0; max-height: var(--pin-height); box-shadow: 0 -6px 0 white; }
+      .idyll-scroller { grid-template-columns: minmax(0, 1fr); --pin-height: 40vh; }
+      .idyll-story-step:first-of-type { padding-top: var(--pin-height); }
+      .idyll-pinned { grid-column: 1; align-self: start; top: 0; max-height: var(--pin-height); box-shadow: 0 6px 0 white; }
       .idyll-pinned svg { height: clamp(110px, 32vh, 280px); }
     }
     .idyll-document-error, #preview-error { color: #b42318; white-space: pre-wrap; }
@@ -45,6 +49,6 @@
 <body>
   <main id="article"></main>
   <pre id="preview-error" role="alert" hidden></pre>
-  <script src="/vendor/idyll-preview.bundle.js?v=4"></script>
+  <script src="/vendor/idyll-preview.bundle.js?v=5"></script>
 <script src="/copy-location.js"></script><script src="/preview-copy.js?v=2"></script></body>
 </html>
