@@ -78,6 +78,10 @@ async function main() {
       fs.readFileSync(path.join(__dirname, 'fixtures/current/penrose', difficulty + '.substance'), 'utf8'));
     await navigate(`${base}/penrose${parameters}&task=${tasks[1]}`);
     await waitFor("new URLSearchParams(location.search).get('task')==='penrose-nested-v1' && !document.querySelector('#runButton').disabled", 'Hard task jump must return to Task1');
+    const retryHint = 'Compare your output with each requirement in the problem description. Then revise your code and click Submit again.';
+    await enterSource('print(');
+    await evaluate("executeSource('submit')");
+    assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /Console output/);
     await enterSource('print("Wrong")');
     await evaluate("document.querySelector('#runButton').click()");
     assert.equal(await evaluate("document.querySelector('#consoleOutput').textContent"), 'Wrong');
@@ -85,7 +89,7 @@ async function main() {
     await evaluate("document.querySelector('#submitButton').click()");
     assert.equal(await evaluate("activeTab"), 'tests');
     assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
@@ -104,9 +108,10 @@ async function main() {
     await evaluate("executeSource('submit')");
     assert.equal(await evaluate("activeTab"), 'tests');
     assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
     await evaluate("executeSource('run')");
     assert.equal(await evaluate("activeTab"), 'tests');
+    assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /^Click Submit/);
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     assert.equal(await evaluate("document.querySelector('#taskSelect').value"), tasks[0]);
     assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
@@ -115,7 +120,7 @@ async function main() {
         await enterSource(sources[index].replace("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3"));
         await evaluate("executeSource('submit')");
         assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
       }
       await enterSource(sources[index]);
       await evaluate("document.querySelector('#submitButton').click()");
@@ -130,6 +135,7 @@ async function main() {
         await waitFor(`document.querySelector('#taskSelect')?.value===${JSON.stringify(tasks[index + 1])} && !document.querySelector('#runButton').disabled`, 'Reload must retain current task');
       } else {
         await waitFor("document.querySelector('#completionDialog').open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Final task did not complete set', 30000);
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), 'Your program passed all checks.');
         assert.equal(await evaluate("document.querySelector('#runButton').disabled"), true);
       }
     }

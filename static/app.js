@@ -805,12 +805,20 @@ function selectTab(name, logInteraction = false) {
   if (logInteraction) recordEvent(`output.${name}_viewed`);
 }
 
-function renderCheck(passed) {
-  if (passed == null) {
-    testOutput.textContent = "Click Submit to see your result.";
-    return;
+function renderCheck(passed, ranSuccessfully) {
+  if (!ranSuccessfully) {
+    testOutput.textContent = "Open Console output for details. Resolve the issue and click Run to try again.";
+  } else if (passed == null) {
+    testOutput.textContent = submitButton.hidden
+      ? "Checks are unavailable in this preview."
+      : "Click Submit to check your program against the task requirements.";
+  } else if (passed) {
+    testOutput.textContent = "Your program passed all checks.";
+  } else {
+    testOutput.textContent = "Compare your output with each requirement in the problem description. Then revise your code and click Submit again.";
   }
-  testOutput.textContent = "";
+
+  if (passed == null) return;
   runSummary.textContent = passed ? "Passed" : "Not passed";
   if (!passed) {
     selectTab("tests");
@@ -842,7 +850,7 @@ function showResult(result, isSubmission = false) {
       }
       visualizationOutput.append(frame);
     }
-    renderCheck(passed);
+    renderCheck(passed, result.ok);
     return;
   }
 
@@ -859,7 +867,7 @@ function showResult(result, isSubmission = false) {
       frame.addEventListener("load", () => frame.contentWindow.postMessage({ type: "vega.render", spec: result.spec }, window.location.origin));
       visualizationOutput.append(frame);
     }
-    renderCheck(passed);
+    renderCheck(passed, result.ok);
     return;
   }
 
@@ -891,7 +899,7 @@ function showResult(result, isSubmission = false) {
     knitoutOutput.textContent = "";
     KnitoutVisualizer.render(visualizationOutput, result.partial_knitout || "", result.metrics || {});
   }
-  renderCheck(passed);
+  renderCheck(passed, result.ok);
 }
 
 function showPracticeResult(result, isSubmission) {
@@ -900,7 +908,7 @@ function showPracticeResult(result, isSubmission) {
   runSummary.textContent = result.runnable ? "Program ran successfully." : "Could not run your program.";
   consoleOutput.textContent = result.runnable ? result.output : "Use a single print statement with the text in matching quotes.";
   consoleOutput.classList.toggle("error", !result.runnable);
-  renderCheck(isSubmission ? result.passed : null);
+  renderCheck(isSubmission ? result.passed : null, result.runnable);
 }
 
 async function executePractice(mode) {
