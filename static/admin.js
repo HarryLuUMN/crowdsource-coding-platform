@@ -227,7 +227,25 @@ function renderOverview() {
   }
   if (!cloud.childElementCount) cloud.append(element("span", "list-message", "No events recorded."));
   tabContent.append(cloud);
+  const practice = manifest.client?.practice_paste_sources;
+  if (Array.isArray(practice) && practice.length) {
+    tabContent.append(sectionHeader("Python practice pastes", "Collected before formal timing began."));
+    practice.forEach((paste, index) => {
+      const row = recordRow(`P${index + 1}`, "Practice", formatDate(paste?.pasted_at), "");
+      showPasteSource(row, paste);
+      row.addEventListener("click", () => setInspector("Practice paste", paste));
+      tabContent.append(row);
+    });
+  }
   setInspector("Session manifest", manifest, `schema v${manifest.schema_version || 1}`);
+}
+
+function pasteLocation(paste) {
+  const { source_element: first, source_end_element: last, source_line_start: start, source_line_end: end } = paste;
+  if (!Number.isInteger(start)) return first;
+  if (last && last !== first) return `${first} line ${start} → ${last} line ${end}`;
+  const lines = Number.isInteger(end) && end !== start ? `Lines ${start}–${end}` : `Line ${start}`;
+  return [first, lines].filter(Boolean).join(" · ");
 }
 
 function showPasteSource(row, paste) {
@@ -242,15 +260,27 @@ function showPasteSource(row, paste) {
   const name = typeof paste?.source === "string" && Object.hasOwn(sources, paste.source) ? sources[paste.source] : "Unknown";
   const main = row.querySelector(".record-main");
   main.querySelector("strong").textContent += ` · ${name}`;
-  const details = [paste?.source_section, paste?.source_page, paste?.copy_method]
+  row.classList.add("paste-row");
+  if (!paste || paste.source === "external") return;
+  const details = [paste.source_title, paste.source_page, paste.source_section, pasteLocation(paste), paste.copy_method]
     .filter(value => typeof value === "string" && value);
   if (Number.isFinite(paste?.copy_to_paste_seconds)) {
     details.push(`${paste.copy_to_paste_seconds}s after copy`);
   }
   if (details.length) {
     const description = details.join(" · ");
-    main.append(element("span", "", description));
+    main.append(element("span", "paste-location", description));
     row.title = description;
+  }
+  if (typeof paste.source_text === "string" && paste.source_text) {
+    const excerpt = element("code", "paste-excerpt");
+    const { before, after } = paste.source_context || {};
+    if (typeof before === "string") excerpt.append(before);
+    excerpt.append(element("mark", "", paste.source_text));
+    if (typeof after === "string") excerpt.append(after);
+    const selection = element("span", "paste-selection");
+    selection.append(element("span", "", "Copied text highlighted in context"), excerpt);
+    row.append(selection);
   }
 }
 
