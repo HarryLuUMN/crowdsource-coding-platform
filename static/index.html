@@ -42,7 +42,7 @@
               <p>Copy the article into the editor, then add the interactions yourself. You do not need to write new text.</p>
               <pre id="taskArticleText" tabindex="0" aria-label="Article text to copy"></pre>
             </section>
-            <p class="independent-work-warning" role="note"><strong>Independent work only.</strong> Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation and Tutorial provided in this platform.</p>
+            <p class="independent-work-warning" role="note"><strong>Independent work only.</strong> Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation provided in this platform.</p>
           </div>
         </div>
 
@@ -99,7 +99,7 @@
                 </svg>
               </span>
               <h2 id="emptyStateTitle">Run your code against the task</h2>
-              <p id="emptyStateMessage">Use Run to preview your work. Submit when ready to see what needs fixing.</p>
+              <p id="emptyStateMessage">Use Run to preview your work. Click Submit to see whether you passed.</p>
             </div>
 
             <div class="result-content" id="resultContent" hidden>
@@ -116,10 +116,7 @@
         <aside class="panel documentation-panel" id="documentationPanel" aria-label="Learning resources">
           <div class="documentation-heading">
             <div class="documentation-title">
-              <div class="documentation-view-tabs" role="tablist" aria-label="Learning resources">
-                <button class="documentation-view-tab active" data-documentation-view="documentation" role="tab" aria-selected="true" type="button">Documentation</button>
-                <button class="documentation-view-tab" data-documentation-view="tutorial" role="tab" aria-selected="false" type="button">Tutorial</button>
-              </div>
+              <strong>Documentation</strong>
               <div id="guideHistory" hidden>
                 <button type="button" id="guideBack" class="documentation-tool-button" aria-label="Back" title="Back" disabled>←</button>
                 <button type="button" id="guideForward" class="documentation-tool-button" aria-label="Forward" title="Forward" disabled>→</button>
@@ -138,7 +135,6 @@
             <nav id="guideResults" aria-label="Matching pages" hidden></nav>
           </div>
           <iframe id="documentationFrame" title="Python basics documentation" src="/python-guide.html" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
-          <iframe id="tutorialFrame" title="Python practice tutorial" src="/python-tutorial.html" sandbox="allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
         </aside>
       </section>
     </main>
@@ -180,9 +176,9 @@
     <script src="/practice-task.js?v=3" defer></script>
     <script src="/task-catalog.js" defer></script>
     <script src="/vendor/introjs.js" defer></script>
-    <script src="/onboarding.js?v=8" defer></script>
+    <script src="/onboarding.js?v=9" defer></script>
     <script src="/editor-history.js" defer></script>
-    <script src="/guide-navigation.js" defer></script>
-    <script src="/app.js?v=46" defer></script>
+    <script src="/guide-navigation.js?v=2" defer></script>
+    <script src="/app.js?v=47" defer></script>
   </body>
 </html>

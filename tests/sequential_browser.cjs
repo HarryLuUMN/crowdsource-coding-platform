@@ -84,7 +84,8 @@ async function main() {
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     await evaluate("document.querySelector('#submitButton').click()");
     assert.equal(await evaluate("activeTab"), 'tests');
-    assert.equal(await evaluate("document.querySelectorAll('#testOutput .failed').length"), 1);
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
@@ -102,9 +103,8 @@ async function main() {
     assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed|failed/i);
     await evaluate("executeSource('submit')");
     assert.equal(await evaluate("activeTab"), 'tests');
-    assert.ok(await evaluate("document.querySelectorAll('#testOutput .failed').length > 0"));
-    assert.equal(await evaluate("document.querySelectorAll('#testOutput .passed').length"), 0);
-    assert.doesNotMatch(await evaluate("document.querySelector('#testOutput').textContent"), /Requirement satisfied|runs without errors/);
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
     await evaluate("executeSource('run')");
     assert.equal(await evaluate("activeTab"), 'tests');
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
@@ -114,8 +114,8 @@ async function main() {
       if (index === 1) {
         await enterSource(sources[index].replace("Point p_i for i in [0, 3]", "Point p_0, p_1, p_2, p_3"));
         await evaluate("executeSource('submit')");
-        assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 1);
-        assert.match(await evaluate("document.querySelector('#testOutput .failed').textContent"), /indexed statements/);
+        assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
       }
       await enterSource(sources[index]);
       await evaluate("document.querySelector('#submitButton').click()");

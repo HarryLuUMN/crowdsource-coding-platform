@@ -1,7 +1,7 @@
 // The panel and browser share one reading history. Changing an iframe's src
 // directly would also add hidden frame visits to the browser's Back stack.
 function createGuideNavigation() {
-  const frames = { documentation: documentationFrame, tutorial: tutorialFrame };
+  const frames = { documentation: documentationFrame };
   const back = document.querySelector("#guideBack");
   const forward = document.querySelector("#guideForward");
   const results = document.querySelector("#guideResults");
@@ -67,7 +67,6 @@ function createGuideNavigation() {
     results.hidden = true;
     const visit = visits[current];
     const frame = frames[visit.tab];
-    selectDocumentationView(visit.tab, frame.hidden);
     controls();
     const view = frame.contentWindow;
     if (view.location.href === visit.url) {
@@ -101,10 +100,6 @@ function createGuideNavigation() {
     current = event.state.current;
     display();
   });
-  documentationViewTabs.forEach(button => button.addEventListener("click", () => {
-    const tab = button.dataset.documentationView;
-    if (bookmarks[tab] && visits[current].tab !== tab) go(bookmarks[tab]);
-  }));
 
   for (const [tab, frame] of Object.entries(frames)) {
     frame.addEventListener("load", () => {
@@ -184,20 +179,18 @@ function createGuideNavigation() {
     }
   });
 
-  function open(docs, tutorial) {
+  function open(docs) {
     clearTimeout(searchTimer);
     scope = clientInstanceId + currentStudyPhase;
     current = 0;
     bookmarks = {
       documentation: { tab: "documentation", url: new URL(docs, window.location.href).href },
-      tutorial: { tab: "tutorial", url: new URL(tutorial, window.location.href).href },
     };
     visits = [bookmarks.documentation];
     history.replaceState({ scope, current }, "");
     pages.clear();
     controls();
     results.hidden = true;
-    selectDocumentationView("documentation");
     loading = documentationFrame;
     for (const [tab, frame] of Object.entries(frames)) {
       const url = bookmarks[tab].url;

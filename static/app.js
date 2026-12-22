@@ -71,9 +71,6 @@ const columnResizer = document.querySelector("#columnResizer");
 const guidePanel = document.querySelector(".guide-panel");
 const resultPanel = document.querySelector(".result-panel");
 const documentationFrame = document.querySelector("#documentationFrame");
-const tutorialFrame = document.querySelector("#tutorialFrame");
-const documentationViewTabs = [...document.querySelectorAll(".documentation-view-tab")];
-const documentationTools = document.querySelector(".documentation-tools");
 const documentationSearch = document.querySelector("#documentationSearch");
 const documentationMatchCount = document.querySelector("#documentationMatchCount");
 const documentationPreviousMatch = document.querySelector("#documentationPreviousMatch");
@@ -371,22 +368,6 @@ function initializeDocumentationTools() {
   });
 }
 
-function selectDocumentationView(name, logInteraction = false) {
-  const tutorialSelected = name === "tutorial";
-  documentationFrame.hidden = tutorialSelected;
-  tutorialFrame.hidden = !tutorialSelected;
-  documentationTools.hidden = tutorialSelected;
-  documentationViewTabs.forEach((tab) => {
-    const selected = tab.dataset.documentationView === name;
-    tab.classList.toggle("active", selected);
-    tab.setAttribute("aria-selected", String(selected));
-  });
-  if (logInteraction) {
-    const frame = tutorialSelected ? tutorialFrame : documentationFrame;
-    recordEvent("guide.view_tab_selected", { view: name, ...documentationReadingSnapshot(frame) });
-  }
-}
-
 async function createTelemetrySession(initialSource, eventType, eventPayload = {}) {
   try {
     const response = await fetch("/api/sessions", {
@@ -669,15 +650,15 @@ function setStudyPhase(phase, sourceStorageScope) {
     : `knitscript-studio-source:${TASK_ID}:from-scratch-v1:${sourceStorageScope}`;
   taskPhaseBadge.hidden = !practice;
   if (practice) {
-    taskDescription.textContent = "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then click \"Submit.\" If your answer needs changes, \"Checks\" will show what to fix.";
+    taskDescription.textContent = "This is a practice task to help you learn how to use the coding tool.\n\nFor this practice task, write a Python program that prints exactly:\n\nHello, coding platform!\n\nUse the \"Run\" button to test your program. First, open the \"Console output\" tab and verify that the output matches the requested text exactly. Then click \"Submit.\" \"Checks\" will show whether you passed.";
   } else if (selectedTask) {
     renderTaskDescription(selectedTask.description);
   } else if (language === "knitscript") {
     taskDescription.textContent = "Write a KnitScript program that produces a 10-stitch-wide stockinette swatch on the front bed. The swatch should begin with a secure cast-on, transition cleanly into the main fabric, and contain six complete stockinette rows. Keep the fabric within the intended width and avoid operations that alter its basic structure. Run your code to evaluate the result, then submit when all tests pass.";
   }
   document.querySelector(".independent-work-warning").textContent = practice
-    ? 'As with all tasks, do not use AI assistants, search engines, external documentation, code generation tools, or help from other people. Use instead the "Documentation" and "Tutorial" tabs on the right.'
-    : 'Independent work only. Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation and Tutorial provided in this platform.';
+    ? 'As with all tasks, do not use AI assistants, search engines, external documentation, code generation tools, or help from other people. Use the "Documentation" panel on the right.'
+    : 'Independent work only. Do not use AI assistants, search engines, external documentation, code-generation tools, or help from other people. You may use only the Documentation provided in this platform.';
   document.querySelector(".task-guide").scrollTop = 0;
   documentationSearch.value = "";
   clearDocumentationHighlights();
@@ -685,8 +666,7 @@ function setStudyPhase(phase, sourceStorageScope) {
   document.querySelector("#documentationPanel").setAttribute("aria-label", practice ? "Python learning resources" : `${language} learning resources`);
   if (practice || language === "knitscript") {
     documentationFrame.title = practice ? "Python basics documentation" : "KnitScript documentation";
-    tutorialFrame.title = practice ? "Python practice tutorial" : "KnitScript tutorial";
-    guides.open(practice ? "/python-guide.html" : "/documentation/", practice ? "/python-tutorial.html" : "/tutorial.html");
+    guides.open(practice ? "/python-guide.html" : "/documentation/");
     fileName.textContent = practice ? "practice.py" : "swatch.ks";
     editorLanguage.textContent = practice ? "Python" : "KnitScript";
     editor.setAttribute("aria-label", practice ? "Python practice source code" : "KnitScript source code");
@@ -699,8 +679,7 @@ function setStudyPhase(phase, sourceStorageScope) {
     editorLanguage.textContent = "Vega-Lite";
     editor.setAttribute("aria-label", "Vega-Lite JSON specification");
     documentationFrame.title = "Vega-Lite documentation";
-    tutorialFrame.title = "Vega-Lite tutorial";
-    guides.open("/documentation/vega-lite/docs/", "/vega-guide.html");
+    guides.open("/documentation/vega-lite/docs/");
   }
   if (!practice && isRuntimeTask) {
     const name = language === "idyll" ? "Idyll" : "Penrose";
@@ -711,8 +690,7 @@ function setStudyPhase(phase, sourceStorageScope) {
     editorLanguage.textContent = name;
     editor.setAttribute("aria-label", `${name} source code`);
     documentationFrame.title = language === "idyll" ? "Idyll documentation" : `${name} runtime guide`;
-    tutorialFrame.title = `${name} tutorial`;
-    guides.open(language === "idyll" ? "/idyll-guide.html" : "/dsl-guide.html", `/${language}-tutorial.html`);
+    guides.open(language === "idyll" ? "/idyll-guide.html" : "/dsl-guide.html");
   }
   const article = !practice ? selectedTask?.article : "";
   document.querySelector("#taskArticle").hidden = !article;
@@ -727,7 +705,7 @@ function setStudyPhase(phase, sourceStorageScope) {
   emptyStateTitle.textContent = practice ? "Run your practice program" : "Run your code against the task";
   emptyStateMessage.textContent = practice
     ? "Use Run to read your output in Console output. Then click Submit."
-    : "Use Run to preview your work. Submit when ready to see what needs fixing.";
+    : "Use Run to preview your work. Click Submit to see whether you passed.";
   setInitialSource();
   if (!practice) telemetryInitialSource = editor.value;
   previousSource = editor.value;
@@ -826,31 +804,23 @@ function selectTab(name, logInteraction = false) {
   if (logInteraction) recordEvent(`output.${name}_viewed`);
 }
 
-function renderCheck(check) {
-  testOutput.replaceChildren();
-  if (!check) {
-    testOutput.textContent = "Click Submit to see what still needs fixing.";
+function renderCheck(passed) {
+  if (passed == null) {
+    testOutput.textContent = "Click Submit to see your result.";
     return;
   }
-  const failures = check.tests.filter(test => !test.passed);
-  if (!failures.length) {
-    runSummary.textContent = "All checks passed.";
-    return;
+  testOutput.textContent = "";
+  runSummary.textContent = passed ? "Passed" : "Not passed";
+  if (!passed) {
+    selectTab("tests");
+    resultContent.parentElement.scrollTop = 0;
   }
-  runSummary.textContent = failures.length === 1 ? "1 thing to fix" : `${failures.length} things to fix`;
-  testOutput.innerHTML = failures.map(test => `
-    <article class="test-case failed">
-      <span class="test-marker" aria-hidden="true">×</span>
-      <h3>${escapeHtml(test.id === "execution" ? "Open Console output to review the error, then try again." : test.message || test.label)}</h3>
-    </article>`).join("");
-  selectTab("tests");
-  resultContent.parentElement.scrollTop = 0;
 }
 
 function showResult(result, isSubmission = false) {
   emptyState.hidden = true;
   resultContent.hidden = false;
-  const check = isSubmission && !runOnlyTask && Array.isArray(result.check?.tests) ? result.check : null;
+  const passed = isSubmission && !runOnlyTask ? result.submission?.passed : null;
   if (isRuntimeTask) {
     runSummary.textContent = result.ok ? "Program ran successfully." : `${editorLanguage.textContent} execution failed`;
     consoleOutput.textContent = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "Compilation completed without messages." : "Compilation failed.");
@@ -871,7 +841,7 @@ function showResult(result, isSubmission = false) {
       }
       visualizationOutput.append(frame);
     }
-    renderCheck(check);
+    renderCheck(passed);
     return;
   }
 
@@ -888,7 +858,7 @@ function showResult(result, isSubmission = false) {
       frame.addEventListener("load", () => frame.contentWindow.postMessage({ type: "vega.render", spec: result.spec }, window.location.origin));
       visualizationOutput.append(frame);
     }
-    renderCheck(check);
+    renderCheck(passed);
     return;
   }
 
@@ -920,7 +890,7 @@ function showResult(result, isSubmission = false) {
     knitoutOutput.textContent = "";
     KnitoutVisualizer.render(visualizationOutput, result.partial_knitout || "", result.metrics || {});
   }
-  renderCheck(check);
+  renderCheck(passed);
 }
 
 function showPracticeResult(result, isSubmission) {
@@ -929,7 +899,7 @@ function showPracticeResult(result, isSubmission) {
   runSummary.textContent = result.runnable ? "Program ran successfully." : "Could not run your program.";
   consoleOutput.textContent = result.runnable ? result.output : "Use a single print statement with the text in matching quotes.";
   consoleOutput.classList.toggle("error", !result.runnable);
-  renderCheck(isSubmission ? { tests: [result] } : null);
+  renderCheck(isSubmission ? result.passed : null);
 }
 
 async function executePractice(mode) {
@@ -1116,7 +1086,6 @@ tabs.forEach((tab) => tab.addEventListener("click", () => selectTab(tab.dataset.
 initializeDocumentationTools();
 const guides = createGuideNavigation();
 const recordDocumentationView = attachDocumentationReading(documentationFrame, recordEvent);
-const recordTutorialView = attachDocumentationReading(tutorialFrame, recordEvent);
 closeCompletionButton.addEventListener("click", () => completionDialog.close());
 prolificCompletionLink.addEventListener("click", async (event) => {
   const completionUrl = prolificCompletionLink.href;
@@ -1144,7 +1113,6 @@ window.addEventListener("pagehide", () => {
     try { localStorage.setItem(sourceStorageKey, editor.value); } catch (_) {}
   }
   recordDocumentationView();
-  recordTutorialView();
   if (!telemetrySessionId || telemetryEnded) return;
   persistTelemetryOutbox();
   sendPendingEventsWithBeacon();

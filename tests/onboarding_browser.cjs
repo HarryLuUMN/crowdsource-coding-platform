@@ -92,16 +92,9 @@ async function main() {
       const shot = await send('Page.captureScreenshot', {format:'png',captureBeyondViewport:true}, sessionId);
       fs.writeFileSync(`/tmp/intro-${name}.png`, Buffer.from(shot.data,'base64'));
     };
-    const checkPythonTutorial = async () => {
+    const checkPythonDocumentation = async () => {
       assert.equal(await evaluate("document.querySelector('#documentationFrame').contentWindow.location.pathname"), '/python-guide.html');
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentWindow.location.pathname"), '/python-tutorial.html');
-      await evaluate("document.querySelector('[data-documentation-view=tutorial]').click()");
-      await waitFor("document.querySelector('#tutorialFrame').contentDocument?.querySelector('h1')?.textContent === 'Python practice tutorial'", "Practice must show its own step-by-step Python tutorial");
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').hidden"), false);
-      assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), true);
-      assert.equal(await evaluate("documentationReadingSnapshot(document.querySelector('#tutorialFrame')).guide_kind"), 'tutorial');
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h2').length"), 6);
-      await evaluate("document.querySelector('[data-documentation-view=documentation]').click()");
+      assert.equal(await evaluate("document.querySelectorAll('#tutorialFrame, [data-documentation-view=tutorial]').length"), 0);
       assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), false);
     };
     await navigate(url);
@@ -126,7 +119,7 @@ async function main() {
         assert.equal(await evaluate("document.querySelector('#consoleOutput').textContent"), output);
       }
     }
-    await checkPythonTutorial();
+    await checkPythonDocumentation();
     await screenshot('practice-layout');
     await evaluate("document.querySelector('#howItWorksButton').click()");
     await waitFor("onboardingActive && !!document.querySelector('.introjs-tooltip')", "Visible tutorial button must work during practice");
@@ -231,7 +224,7 @@ async function main() {
       await navigate(`${base}/${dsl}?preview=1&PROLIFIC_PID=console-${dsl}-${Date.now()}`);
       await waitFor("!document.querySelector('#runButton').disabled", "Practice must initialize");
       assert.equal(await evaluate("activeTab"), 'console', `${dsl} practice must default to Console`);
-      await checkPythonTutorial();
+      await checkPythonDocumentation();
       await enterPractice();
       await waitFor("!!document.querySelector('.introjs-tooltip')", `${dsl} formal onboarding must open`);
       assert.equal(await evaluate("activeTab"), 'console', `${dsl} transition must default to Console`);
@@ -272,21 +265,7 @@ async function main() {
         assert.equal(await evaluate(`document.querySelector('#${{console:'consoleOutput',visualization:'visualizationOutput',knitout:'knitoutOutput',tests:'testOutput'}[name]}').hidden`), false);
       }
       await evaluate("document.querySelector('[data-tab=console]').click()");
-      const tutorialPaths = {'vega-lite':'/vega-guide.html', idyll:'/idyll-tutorial.html', penrose:'/penrose-tutorial.html'};
-      const tutorialTitles = {'vega-lite':'Vega-Lite tutorial', idyll:'Idyll tutorial', penrose:'Penrose tutorial'};
-      await evaluate("document.querySelector('[data-documentation-view=tutorial]').click()");
-      await waitFor(`document.querySelector('#tutorialFrame').contentDocument?.title === ${JSON.stringify(tutorialTitles[dsl])}`, `${dsl} tutorial must load in the frame`);
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentWindow.location.pathname"), tutorialPaths[dsl]);
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').hidden"), false);
-      assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), true);
-      assert.equal(await evaluate("documentationReadingSnapshot(document.querySelector('#tutorialFrame')).guide_kind"), 'tutorial');
-      assert.equal(await evaluate("document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h2').length === 2 && document.querySelector('#tutorialFrame').contentDocument.querySelectorAll('h3').length >= 2"), true);
-      await screenshot(`tutorial-${dsl}`);
-      await evaluate("history.back()");
-      await waitFor("!documentationFrame.hidden && tutorialFrame.hidden && !!documentationFrame.contentDocument?.querySelector('h1')", `${dsl} browser Back must return to readable documentation`);
-      await evaluate("document.querySelector('#guideForward').click()");
-      await waitFor("documentationFrame.hidden && !tutorialFrame.hidden", "Forward must restore the tutorial");
-      await evaluate("document.querySelector('[data-documentation-view=documentation]').click()");
+      assert.equal(await evaluate("document.querySelectorAll('#tutorialFrame, [data-documentation-view=tutorial]').length"), 0);
       assert.equal(await evaluate("document.querySelector('#documentationFrame').hidden"), false);
       if (dsl === 'vega-lite') {
         await evaluate("documentationSearch.focus(); documentationSearch.value = 'brushing'; documentationSearch.dispatchEvent(new Event('input'))");

@@ -95,11 +95,11 @@ class ServerApiTests(unittest.TestCase):
         status, html = self.get_text("/")
 
         self.assertEqual(200, status)
-        self.assertIn('id="tutorialFrame"', html)
-        self.assertIn('data-documentation-view="tutorial"', html)
+        self.assertNotIn('id="tutorialFrame"', html)
+        self.assertNotIn('data-documentation-view="tutorial"', html)
         self.assertIn('id="documentationPanel"', html)
         self.assertIn('src="/python-guide.html"', html)
-        self.assertIn('src="/python-tutorial.html"', html)
+        self.assertNotIn('src="/python-tutorial.html"', html)
         with urlopen(self.base_url + '/python-guide.html') as response:
             self.assertEqual('SAMEORIGIN', response.headers['X-Frame-Options'])
             self.assertIn(b'Python basics', response.read())
@@ -108,7 +108,7 @@ class ServerApiTests(unittest.TestCase):
             self.assertIn("frame-ancestors 'self'", response.headers['Content-Security-Policy'])
             self.assertIn(b'Python practice tutorial', response.read())
         self.assertIn('sandbox="allow-same-origin"', html)
-        self.assertIn('data-documentation-view="documentation"', html)
+        self.assertIn(">Documentation</strong>", html)
 
     def test_idyll_documentation_is_embeddable(self) -> None:
         with urlopen(self.base_url + '/idyll-guide.html') as response:

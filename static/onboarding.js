@@ -11,9 +11,9 @@
       ["#taskProgress", "Complete two tasks in order", "Start with the easy task. Submit a passing solution to unlock the hard task. Yellow indicates your current task, gray indicates a locked task, and green indicates a passed task."],
       ["#taskDescription", "Read the task requirements", "Start each task with a blank editor. Plan for about 20 minutes on the easy task and 40 minutes on the hard task."],
       ["#sourceEditor", "Write your program here", "You can edit and run your code as many times as needed before submitting."],
-      [".documentation-panel", "Use the provided learning materials", "Consult the Documentation and Tutorial while programming. Follow the independent-work rules shown above the editor."],
+      [".documentation-panel", "Use the provided learning materials", "Consult the Documentation while programming. Follow the independent-work rules shown above the editor."],
       ["#runButton", "Run to check your work", `Use Run to try your program. Read Console output for errors and open ${previewLabel} to see your work. You can run as often as you like.`],
-      ["[data-tab='tests']", "Get feedback after submitting", "If your submission needs changes, Checks opens automatically and shows only what you still need to fix. Revise your work and submit again."],
+      ["[data-tab='tests']", "Get feedback after submitting", "Checks shows whether you passed. If you did not pass, it opens automatically. Revise your work and submit again."],
       ["#submitButton", "Submit when you are ready", "Submit checks your current program against the task requirements. If it passes, your code and trace are saved before the next task opens. If it fails, stay on the current task and keep revising. After the second task, follow the completion instructions."]
     ];
     const steps = definitions.map(([selector, title, description]) => {
