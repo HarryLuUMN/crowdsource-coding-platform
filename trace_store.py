@@ -258,6 +258,8 @@ class TraceStore:
                 }
                 if step_code_state_id is not None:
                     label["codeStateId"] = step_code_state_id
+                if event_type == "editor.paste" and isinstance(payload.get("paste_source"), dict):
+                    label["pasteSource"] = payload["paste_source"]
                 labels.append(label)
                 step += 1
 

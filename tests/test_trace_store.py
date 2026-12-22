@@ -201,6 +201,35 @@ class TraceStoreTests(unittest.TestCase):
                     [{"client_event_id": "client:other", "seq": 1, "type": "page.hidden", "payload": {}}],
                 )
 
+    def test_paste_sources_survive_replay_without_guessing_legacy_origins(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            store = TraceStore(Path(temp_dir))
+            session = store.create_session("participant-test", "playground", initial_source="")
+            documentation = {
+                "source": "documentation", "source_page": "/idyll-guide.html",
+                "source_section": "Controls", "matched_copy": True,
+                "copy_method": "copy", "copy_to_paste_seconds": 1.5,
+            }
+            external = {"source": "external", "matched_copy": False}
+            events = []
+            for index, origin in enumerate([documentation, external, None]):
+                edit = {
+                    "range_start": index, "range_end": index, "inserted_text": "x",
+                    "deleted_text": "", "source_length_after": index + 1,
+                }
+                if origin:
+                    edit["paste_source"] = origin
+                events.append({
+                    "client_event_id": f"client:{index + 1}", "seq": index + 1,
+                    "type": "editor.paste", "payload": edit,
+                })
+            store.append_event_batch(session["session_id"], "batch-0001", events)
+            directory = Path(temp_dir) / session["session_id"] / "delta-observations"
+            labels = [json.loads(line) for line in (directory / "step_labels.jsonl").read_text().splitlines()]
+            self.assertEqual([documentation, external, None], [row.get("pasteSource") for row in labels])
+            self.assertEqual(["PASTE_CODE"] * 3, [row["primaryLabel"] for row in labels])
+            self.assertEqual("xxx", (directory / labels[-1]["file"]).read_text())
+
     def test_delta_observations_preserve_full_code_snapshots_and_action_markers(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             store = TraceStore(Path(temp_dir))

@@ -230,6 +230,30 @@ function renderOverview() {
   setInspector("Session manifest", manifest, `schema v${manifest.schema_version || 1}`);
 }
 
+function showPasteSource(row, paste) {
+  const sources = {
+    documentation: "Documentation",
+    task_description: "Task description",
+    provided_article: "Provided article",
+    editor: "Editor",
+    platform_ui: "Platform UI",
+    external: "External (no internal match)",
+  };
+  const name = typeof paste?.source === "string" && Object.hasOwn(sources, paste.source) ? sources[paste.source] : "Unknown";
+  const main = row.querySelector(".record-main");
+  main.querySelector("strong").textContent += ` · ${name}`;
+  const details = [paste?.source_section, paste?.source_page, paste?.copy_method]
+    .filter(value => typeof value === "string" && value);
+  if (Number.isFinite(paste?.copy_to_paste_seconds)) {
+    details.push(`${paste.copy_to_paste_seconds}s after copy`);
+  }
+  if (details.length) {
+    const description = details.join(" · ");
+    main.append(element("span", "", description));
+    row.title = description;
+  }
+}
+
 async function renderTimeline() {
   tabContent.append(sectionHeader("Event timeline", "Ordered browser interactions, edits, guide views, compile actions, and submission actions."));
   if (!state.events) {
@@ -249,6 +273,7 @@ async function renderTimeline() {
   }
   state.events.forEach((event) => {
     const row = recordRow(`#${event.seq}`, event.type || "unknown", formatDate(event.client_timestamp), `${event.elapsed_ms ?? "—"} ms`);
+    if (event.type === "editor.paste") showPasteSource(row, event.payload?.paste_source);
     row.addEventListener("click", () => setInspector(`Event #${event.seq}`, event, event.type || "unknown"));
     tabContent.append(row);
   });
@@ -276,6 +301,9 @@ function renderSteps() {
       recovered ? "recovered checkpoint" : `event #${step.eventSeq}`,
       recovered ? "recovered" : "",
     );
+    if (step.primaryLabel === "PASTE_CODE" || step.sourceEventType === "editor.paste") {
+      showPasteSource(row, step.pasteSource);
+    }
     row.addEventListener("click", () => loadFile(step.sourcePath || `delta-observations/${step.file}`));
     tabContent.append(row);
   });
