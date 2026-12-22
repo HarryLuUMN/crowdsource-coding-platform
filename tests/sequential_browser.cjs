@@ -78,6 +78,7 @@ async function main() {
       fs.readFileSync(path.join(__dirname, 'fixtures/current/penrose', difficulty + '.substance'), 'utf8'));
     await navigate(`${base}/penrose${parameters}&task=${tasks[1]}`);
     await waitFor("new URLSearchParams(location.search).get('task')==='penrose-nested-v1' && !document.querySelector('#runButton').disabled", 'Hard task jump must return to Task1');
+    const surveyHint = 'You are free to return to the survey and answer the remaining questions.';
     const retryHint = 'Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.';
     await enterSource('print(');
     await evaluate("executeSource('submit')");
@@ -124,9 +125,14 @@ async function main() {
         assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
       }
       await enterSource(sources[index]);
+      if (index === 0) {
+        // Capture the first success message before automatic navigation to Task 2.
+        await evaluate("window.addEventListener('pagehide', () => sessionStorage.setItem('task1Hint', document.querySelector('#testOutput').textContent), { once: true })");
+      }
       await evaluate("document.querySelector('#submitButton').click()");
       if (index + 1 < tasks.length) {
         await waitFor(`document.querySelector('#taskSelect').value===${JSON.stringify(tasks[index + 1])} && !document.querySelector('#runButton').disabled`, `Accepted task${index + 1} did not advance`, 30000);
+        assert.equal(await evaluate("sessionStorage.getItem('task1Hint')"), 'Your program passed all automated checks. You have finished this task! You are free to proceed.');
         assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), '', 'Next task starts blank');
         assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map((_, step) => `task-step ${step <= index ? 'passed' : step === index + 1 ? 'current' : 'locked'}`));
         assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
@@ -137,12 +143,14 @@ async function main() {
       } else {
         await waitFor("document.querySelector('#completionDialog').open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Final task did not complete set', 30000);
         assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission succeeded');
-        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), 'Your program passed all automated checks. You have finished this task! You are free to proceed.');
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), `Your program passed all automated checks. You have finished this task! ${surveyHint}`);
+        assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
         assert.equal(await evaluate("document.querySelector('#runButton').disabled"), true);
       }
     }
     await send('Page.reload', {}, sessionId);
     await waitFor("document.querySelector('#completionDialog')?.open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Completed set must remain completed after reload');
+    assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
     assert.equal(await evaluate("document.querySelector('#submitButton').disabled"), true);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map(()=> 'task-step passed'));
     console.log('Sequential browser: failed check stays, URL skipping blocked, Easy and Hard submit/save/advance, identity and reload passed.');

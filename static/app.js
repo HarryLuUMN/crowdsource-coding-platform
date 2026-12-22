@@ -805,6 +805,8 @@ function selectTab(name, logInteraction = false) {
   if (logInteraction) recordEvent(`output.${name}_viewed`);
 }
 
+const surveyHint = "You are free to return to the survey and answer the remaining questions.";
+
 function renderCheck(passed, ranSuccessfully) {
   if (!ranSuccessfully) {
     runSummary.textContent = "Execution failed";
@@ -815,7 +817,9 @@ function renderCheck(passed, ranSuccessfully) {
       : "Click Submit to check your program against the task requirements.";
   } else if (passed) {
     runSummary.textContent = "Submission succeeded";
-    testOutput.textContent = "Your program passed all automated checks. You have finished this task! You are free to proceed.";
+    const isSecondTask = currentStudyPhase === "formal" && pathTaskSet?.tasks[1]?.id === TASK_ID;
+    const nextStep = isSecondTask ? surveyHint : "You are free to proceed.";
+    testOutput.textContent = `Your program passed all automated checks. You have finished this task! ${nextStep}`;
   } else {
     runSummary.textContent = "Submission failed";
     testOutput.textContent = "Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.";
@@ -948,14 +952,18 @@ function escapeHtml(value) {
 
 function showCompletion(result) {
   const completionUrl = result.completion_url;
+  const nextStep = taskProgress?.completed && pathTaskSet?.tasks.length === 2
+    ? surveyHint
+    : completionUrl
+      ? "Return to Prolific to finish the study."
+      : "This preview has no Prolific completion URL configured yet.";
+  completionMessage.textContent = `Your solution and programming trace are saved. ${nextStep}`;
   prolificCompletionLink.hidden = !completionUrl;
   if (completionUrl) {
     prolificCompletionLink.href = completionUrl;
-    completionMessage.textContent = "Your solution and programming trace are saved. Return to Prolific to finish the study.";
     closeCompletionButton.textContent = "Stay here";
   } else {
     prolificCompletionLink.removeAttribute("href");
-    completionMessage.textContent = "Your solution and programming trace are saved. This preview has no Prolific completion URL configured yet.";
     closeCompletionButton.textContent = "Close";
   }
   completionDialog.showModal();
