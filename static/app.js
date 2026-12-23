@@ -805,14 +805,27 @@ function selectTab(name, logInteraction = false) {
   if (logInteraction) recordEvent(`output.${name}_viewed`);
 }
 
-function renderCheck(passed) {
-  if (passed == null) {
-    testOutput.textContent = "Click Submit to see your result.";
-    return;
+const surveyHint = "You are free to return to the survey and answer the remaining questions.";
+
+function renderCheck(passed, ranSuccessfully) {
+  if (!ranSuccessfully) {
+    runSummary.textContent = "Execution failed";
+    testOutput.textContent = "There was a problem when executing your code. Open the “Console output” tab for details.";
+  } else if (passed == null) {
+    testOutput.textContent = submitButton.hidden
+      ? "Checks are unavailable in this preview."
+      : "Click Submit to check your program against the task requirements.";
+  } else if (passed) {
+    runSummary.textContent = "Submission succeeded";
+    const isSecondTask = currentStudyPhase === "formal" && pathTaskSet?.tasks[1]?.id === TASK_ID;
+    const nextStep = isSecondTask ? surveyHint : "You are free to proceed.";
+    testOutput.textContent = `Your program passed all automated checks. You have finished this task! ${nextStep}`;
+  } else {
+    runSummary.textContent = "Submission failed";
+    testOutput.textContent = "Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.";
   }
-  testOutput.textContent = "";
-  runSummary.textContent = passed ? "Passed" : "Not passed";
-  if (!passed) {
+
+  if (passed === false) {
     selectTab("tests");
     resultContent.parentElement.scrollTop = 0;
   }
@@ -842,7 +855,7 @@ function showResult(result, isSubmission = false) {
       }
       visualizationOutput.append(frame);
     }
-    renderCheck(passed);
+    renderCheck(passed, result.ok);
     return;
   }
 
@@ -859,7 +872,7 @@ function showResult(result, isSubmission = false) {
       frame.addEventListener("load", () => frame.contentWindow.postMessage({ type: "vega.render", spec: result.spec }, window.location.origin));
       visualizationOutput.append(frame);
     }
-    renderCheck(passed);
+    renderCheck(passed, result.ok);
     return;
   }
 
@@ -891,7 +904,7 @@ function showResult(result, isSubmission = false) {
     knitoutOutput.textContent = "";
     KnitoutVisualizer.render(visualizationOutput, result.partial_knitout || "", result.metrics || {});
   }
-  renderCheck(passed);
+  renderCheck(passed, result.ok);
 }
 
 function showPracticeResult(result, isSubmission) {
@@ -900,7 +913,7 @@ function showPracticeResult(result, isSubmission) {
   runSummary.textContent = result.runnable ? "Program ran successfully." : "Could not run your program.";
   consoleOutput.textContent = result.runnable ? result.output : "Use a single print statement with the text in matching quotes.";
   consoleOutput.classList.toggle("error", !result.runnable);
-  renderCheck(isSubmission ? result.passed : null);
+  renderCheck(isSubmission ? result.passed : null, result.runnable);
 }
 
 async function executePractice(mode) {
@@ -939,14 +952,18 @@ function escapeHtml(value) {
 
 function showCompletion(result) {
   const completionUrl = result.completion_url;
+  const nextStep = taskProgress?.completed && pathTaskSet?.tasks.length === 2
+    ? surveyHint
+    : completionUrl
+      ? "Return to Prolific to finish the study."
+      : "This preview has no Prolific completion URL configured yet.";
+  completionMessage.textContent = `Your solution and programming trace are saved. ${nextStep}`;
   prolificCompletionLink.hidden = !completionUrl;
   if (completionUrl) {
     prolificCompletionLink.href = completionUrl;
-    completionMessage.textContent = "Your solution and programming trace are saved. Return to Prolific to finish the study.";
     closeCompletionButton.textContent = "Stay here";
   } else {
     prolificCompletionLink.removeAttribute("href");
-    completionMessage.textContent = "Your solution and programming trace are saved. This preview has no Prolific completion URL configured yet.";
     closeCompletionButton.textContent = "Close";
   }
   completionDialog.showModal();

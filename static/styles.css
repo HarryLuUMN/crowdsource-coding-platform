@@ -169,7 +169,8 @@ button { color: inherit; }
 .summary-pill { padding: 5px 9px; border-radius: 999px; color: var(--muted); background: var(--panel-raised); font: 10px/1 ui-monospace, monospace; }
 .summary-pill.success { color: var(--success); background: rgba(142, 229, 160, 0.09); }
 .summary-pill.error { color: var(--error); background: rgba(255, 141, 128, 0.09); }
-.test-output { display: grid; gap: 9px; padding: 16px; }
+.run-summary:has(+ .test-output:not([hidden])) { font-weight: 650; }
+.test-output { padding: 14px 17px; max-width: 72ch; color: #c9c9c2; font-size: 14px; line-height: 1.55; }
 .test-case { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: #191a17; }
 .test-marker { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; color: #171910; background: var(--success); font-size: 12px; font-weight: 800; }
 .test-case.failed .test-marker { color: #2a1110; background: var(--error); }

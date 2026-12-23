@@ -78,14 +78,20 @@ async function main() {
       fs.readFileSync(path.join(__dirname, 'fixtures/current/penrose', difficulty + '.substance'), 'utf8'));
     await navigate(`${base}/penrose${parameters}&task=${tasks[1]}`);
     await waitFor("new URLSearchParams(location.search).get('task')==='penrose-nested-v1' && !document.querySelector('#runButton').disabled", 'Hard task jump must return to Task1');
+    const surveyHint = 'You are free to return to the survey and answer the remaining questions.';
+    const retryHint = 'Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.';
+    await enterSource('print(');
+    await evaluate("executeSource('submit')");
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Execution failed');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), 'There was a problem when executing your code. Open the “Console output” tab for details.');
     await enterSource('print("Wrong")');
     await evaluate("document.querySelector('#runButton').click()");
     assert.equal(await evaluate("document.querySelector('#consoleOutput').textContent"), 'Wrong');
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     await evaluate("document.querySelector('#submitButton').click()");
     assert.equal(await evaluate("activeTab"), 'tests');
-    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
     await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
@@ -103,10 +109,11 @@ async function main() {
     assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed|failed/i);
     await evaluate("executeSource('submit')");
     assert.equal(await evaluate("activeTab"), 'tests');
-    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
     await evaluate("executeSource('run')");
     assert.equal(await evaluate("activeTab"), 'tests');
+    assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /^Click Submit/);
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     assert.equal(await evaluate("document.querySelector('#taskSelect').value"), tasks[0]);
     assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
@@ -114,13 +121,18 @@ async function main() {
       if (index === 1) {
         await enterSource(sources[index].replace("Set U, A, B, C, D, E, F", "Set U, A, B, C, D, E, F, X"));
         await evaluate("executeSource('submit')");
-        assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+        assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
       }
       await enterSource(sources[index]);
+      if (index === 0) {
+        // Capture the first success message before automatic navigation to Task 2.
+        await evaluate("window.addEventListener('pagehide', () => sessionStorage.setItem('task1Hint', document.querySelector('#testOutput').textContent), { once: true })");
+      }
       await evaluate("document.querySelector('#submitButton').click()");
       if (index + 1 < tasks.length) {
         await waitFor(`document.querySelector('#taskSelect').value===${JSON.stringify(tasks[index + 1])} && !document.querySelector('#runButton').disabled`, `Accepted task${index + 1} did not advance`, 30000);
+        assert.equal(await evaluate("sessionStorage.getItem('task1Hint')"), 'Your program passed all automated checks. You have finished this task! You are free to proceed.');
         assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), '', 'Next task starts blank');
         assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map((_, step) => `task-step ${step <= index ? 'passed' : step === index + 1 ? 'current' : 'locked'}`));
         assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
@@ -130,11 +142,15 @@ async function main() {
         await waitFor(`document.querySelector('#taskSelect')?.value===${JSON.stringify(tasks[index + 1])} && !document.querySelector('#runButton').disabled`, 'Reload must retain current task');
       } else {
         await waitFor("document.querySelector('#completionDialog').open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Final task did not complete set', 30000);
+        assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission succeeded');
+        assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), `Your program passed all automated checks. You have finished this task! ${surveyHint}`);
+        assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
         assert.equal(await evaluate("document.querySelector('#runButton').disabled"), true);
       }
     }
     await send('Page.reload', {}, sessionId);
     await waitFor("document.querySelector('#completionDialog')?.open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Completed set must remain completed after reload');
+    assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
     assert.equal(await evaluate("document.querySelector('#submitButton').disabled"), true);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map(()=> 'task-step passed'));
     console.log('Sequential browser: failed check stays, URL skipping blocked, Easy and Hard submit/save/advance, identity and reload passed.');

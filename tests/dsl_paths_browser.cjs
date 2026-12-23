@@ -186,8 +186,8 @@ async function main() {
     assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
     await evaluate("executeSource('submit')");
     assert.equal(await evaluate("activeTab"), "tests");
-    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Not passed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
+    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+    assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /problem description.*submitting again/);
     await navigate(`${base}/penrose${parameters}`);
     await enterSource("Set A, B\nSubset(A, B)\nAutoLabel All");
     await evaluate("document.querySelector('#runButton').click()");
