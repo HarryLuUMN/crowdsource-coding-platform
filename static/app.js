@@ -58,6 +58,7 @@ const toast = document.querySelector("#toast");
 const completionDialog = document.querySelector("#completionDialog");
 const completionMessage = document.querySelector("#completionMessage");
 const closeCompletionButton = document.querySelector("#closeCompletionButton");
+const returnToSurveyButton = document.querySelector("#returnToSurveyButton");
 const prolificCompletionLink = document.querySelector("#prolificCompletionLink");
 const participantDialog = document.querySelector("#participantDialog");
 const participantForm = document.querySelector("#participantForm");
@@ -500,6 +501,7 @@ async function finishTelemetrySession() {
     });
     if (!response.ok) return false;
     finalizationResult = await response.json();
+    if (selectedTask && (!finalizationResult.ok || !finalizationResult.progress)) return false;
   } catch (_error) {
     return false;
   }
@@ -950,13 +952,19 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function showSurveyReturn() {
+  document.querySelector("#completionTitle").textContent = "Both tasks completed";
+  completionMessage.textContent = `Both tasks and traces are saved. Confirm completion in your original Qualtrics tab and submit there to return to Prolific. If the tab is missing, contact the researcher instead of starting over. ${surveyHint}`;
+  returnToSurveyButton.hidden = false;
+  closeCompletionButton.textContent = "Stay here";
+  completionDialog.showModal();
+}
+
 function showCompletion(result) {
   const completionUrl = result.completion_url;
-  const nextStep = taskProgress?.completed && pathTaskSet?.tasks.length === 2
-    ? surveyHint
-    : completionUrl
-      ? "Return to Prolific to finish the study."
-      : "This preview has no Prolific completion URL configured yet.";
+  const nextStep = completionUrl
+    ? "Return to Prolific to finish the study."
+    : "This preview has no Prolific completion URL configured yet.";
   completionMessage.textContent = `Your solution and programming trace are saved. ${nextStep}`;
   prolificCompletionLink.hidden = !completionUrl;
   if (completionUrl) {
@@ -1029,9 +1037,8 @@ async function executeSource(mode, trigger = "button") {
           const destination = new URL(window.location.href);
           destination.searchParams.set("task", taskProgress.current_task_id);
           window.location.assign(destination.href);
-        } else {
-          showCompletion({ ...result, completion_url: finalizationResult.completion_url });
-          document.querySelector("#completionTitle").textContent = "Both tasks completed";
+        } else if (taskProgress.completed) {
+          showSurveyReturn();
         }
       } else {
         showCompletion(result);
@@ -1118,6 +1125,13 @@ initializeDocumentationTools();
 const guides = createGuideNavigation();
 const recordDocumentationView = attachDocumentationReading(documentationFrame, recordEvent);
 closeCompletionButton.addEventListener("click", () => completionDialog.close());
+returnToSurveyButton.addEventListener("click", () => {
+  if (!taskProgress?.completed) return;
+  try { window.opener?.focus(); } catch (_) {}
+  window.close();
+  returnToSurveyButton.textContent = "Switch tabs manually";
+  returnToSurveyButton.disabled = true;
+});
 prolificCompletionLink.addEventListener("click", async (event) => {
   const completionUrl = prolificCompletionLink.href;
   if (!completionUrl) return;
@@ -1198,8 +1212,7 @@ async function startStudy(identityMethod) {
           try { await window.StudioOnboarding?.start({ required: false }); }
           finally { onboardingActive = false; }
         }
-        showCompletion({ completion_url: body.completion_url });
-        document.querySelector("#completionTitle").textContent = "Both tasks completed";
+        showSurveyReturn();
         return;
       }
       if (taskProgress.current_task_id !== TASK_ID) {

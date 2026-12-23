@@ -8,7 +8,7 @@ const chrome = process.env.CHROME_BIN || "/Applications/Google Chrome.app/Conten
 const base = process.env.STUDIO_URL || "http://127.0.0.1:8140";
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function main() {
+async function runStudy(dsl, extension) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "sequential-browser-"));
   const browser = spawn(chrome, ["--headless=new", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${directory}`, "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   let socket;
@@ -41,7 +41,38 @@ async function main() {
       clearTimeout(request.timeout);
       message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result);
     });
-    const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+    const participant = `sequence-smoke-${Date.now()}`;
+    const study = `sequence-${dsl}`;
+    const parameters = `?PROLIFIC_PID=${participant}&STUDY_ID=${study}&SESSION_ID=sequence-session`;
+    const fixture = dsl.replace("-", "");
+    const tasks = require("../programming-checkers/tasks.json").tasks.filter(task => task.dsl === fixture).map(task => task.id);
+    const sources = ['easy', 'hard'].map(difficulty =>
+      fs.readFileSync(path.join(__dirname, 'fixtures/current', fixture, difficulty + extension), 'utf8'));
+    const url = `${base}/${dsl}${parameters}&task=${tasks[1]}`;
+    const { targetId: survey } = await send("Target.createTarget", { url: "about:blank" });
+    const { sessionId: surveySession } = await send("Target.attachToTarget", { targetId: survey, flatten: true });
+    const surveyEval = async expression => (await send("Runtime.evaluate", { expression, userGesture: true, returnByValue: true }, surveySession)).result.value;
+    const pages = async () => (await send("Target.getTargets")).targetInfos.filter(tab => tab.type === "page");
+    const initialPages = (await pages()).map(tab => tab.targetId);
+    const mockCodes = { "sequence-penrose": "TESTP", "sequence-idyll": "TESTI", "sequence-vega-lite": "TESTV" };
+    await surveyEval(`document.body.innerHTML = '<form><input><a target="_blank" rel="noopener">here</a><input type="checkbox" id="confirm" required></form>';
+      window.responses = [];
+      document.forms[0].onsubmit = event => {
+        event.preventDefault();
+        const id = new URL(document.querySelector("a").href).searchParams.get("STUDY_ID");
+        const code = ${JSON.stringify(mockCodes)}[id];
+        if (!code) return;
+        window.responses.push(document.querySelector("input").value);
+        location.hash = "submissions/complete?cc=" + code;
+      };
+      document.querySelector("input").value = ${JSON.stringify(participant)};
+      document.querySelector("a").href = ${JSON.stringify(url)};
+      document.querySelector("a").click()`);
+    const newPages = async () => (await pages()).filter(tab => !initialPages.includes(tab.targetId));
+    for (let n = 0; n < 50 && !(await newPages()).length; n++) await delay(100);
+    const [codingTab] = await newPages();
+    assert.ok(codingTab, "Survey link must open a separate tab");
+    const { targetId } = codingTab;
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     await send("Page.enable", {}, sessionId);
     const evaluate = async expression => {
@@ -66,18 +97,9 @@ async function main() {
       }
       throw new Error("The onboarding tour did not finish");
     };
-    const participant = `sequence-smoke-${Date.now()}`;
-    const parameters = `?preview=1&PROLIFIC_PID=${participant}&STUDY_ID=sequence-study&SESSION_ID=sequence-session`;
-    const navigate = async url => {
-      await send("Page.navigate", { url }, sessionId);
-      await waitFor("document.readyState === 'complete' && !!window.DSL_TASK_CATALOG && !!document.querySelector('#sourceEditor')", `Page failed to load: ${url}`);
-    };
     const enterSource = source => evaluate(`document.querySelector('#sourceEditor').value=${JSON.stringify(source)}; document.querySelector('#sourceEditor').dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}));`);
-    const tasks = ['penrose-nested-v1', 'penrose-regions-v1'];
-    const sources = ['easy', 'hard'].map(difficulty =>
-      fs.readFileSync(path.join(__dirname, 'fixtures/current/penrose', difficulty + '.substance'), 'utf8'));
-    await navigate(`${base}/penrose${parameters}&task=${tasks[1]}`);
-    await waitFor("new URLSearchParams(location.search).get('task')==='penrose-nested-v1' && !document.querySelector('#runButton').disabled", 'Hard task jump must return to Task1');
+    await waitFor(`new URLSearchParams(location.search).get('task')===${JSON.stringify(tasks[0])} && !document.querySelector('#runButton').disabled`, 'Hard task jump must return to Task1');
+    assert.equal(await evaluate("window.opener === null"), true);
     const surveyHint = 'You are free to return to the survey and answer the remaining questions.';
     const retryHint = 'Your submission failed to pass our automated checks. Review the requirements in the problem description and revise your code before submitting again.';
     await enterSource('print(');
@@ -94,32 +116,42 @@ async function main() {
     assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
     await enterSource('print("Hello, coding platform!")');
     await evaluate("document.querySelector('#submitButton').click()");
-    await waitFor("!!document.querySelector('.introjs-tooltip') || (document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
+    await waitFor("!!document.querySelector('.introjs-tooltip') || (formalSessionReady && !document.querySelector('#runButton').disabled)", 'Onboarding must enter the guide or Task1');
     await completeTour();
-    await waitFor("document.querySelector('#fileName').textContent==='diagram.substance' && !document.querySelector('#runButton').disabled", 'Onboarding must enter Task1');
+    await waitFor("formalSessionReady && !document.querySelector('#runButton').disabled", 'Onboarding must enter Task1');
     assert.deepEqual(await evaluate("Array.from(document.querySelector('#taskSelect').options).map(option=>option.disabled)"), [false, true]);
     assert.equal(await evaluate("document.querySelector('#submitButton').hidden"), false);
     assert.equal(await evaluate("document.querySelector('#taskDropdown').hidden"), true);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), ['task-step current','task-step locked']);
     assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), '');
-    await enterSource('Set A\nAutoLabel All');
-    await evaluate("executeSource('run')");
-    assert.equal(await evaluate("activeTab"), 'console');
-    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
-    assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed|failed/i);
-    await evaluate("executeSource('submit')");
-    assert.equal(await evaluate("activeTab"), 'tests');
-    assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
-    assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
-    await evaluate("executeSource('run')");
-    assert.equal(await evaluate("activeTab"), 'tests');
-    assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /^Click Submit/);
-    assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+    if (dsl === "penrose") {
+      await enterSource('Set A\nAutoLabel All');
+      await evaluate("executeSource('run')");
+      assert.equal(await evaluate("activeTab"), 'console');
+      assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+      assert.doesNotMatch(await evaluate("document.querySelector('#runSummary').textContent"), /checks|passed|failed/i);
+      await evaluate("executeSource('submit')");
+      assert.equal(await evaluate("activeTab"), 'tests');
+      assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
+      assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
+      await evaluate("executeSource('run')");
+      assert.equal(await evaluate("activeTab"), 'tests');
+      assert.match(await evaluate("document.querySelector('#testOutput').textContent"), /^Click Submit/);
+      assert.equal(await evaluate("document.querySelectorAll('#testOutput article').length"), 0);
+    }
     assert.equal(await evaluate("document.querySelector('#taskSelect').value"), tasks[0]);
     assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
+    const checkReturn = async () => {
+      assert.equal(await evaluate("!!document.querySelector('#returnToSurveyButton')?.getClientRects().length"), true);
+      assert.equal(await evaluate("!!document.querySelector('#completionDialog a[href]')"), false);
+      assert.match(await evaluate("document.querySelector('#completionDialog').innerText"), /Qualtrics/i);
+      assert.equal(await surveyEval("document.querySelector('input').value"), participant);
+    };
     for (let index = 0; index < tasks.length; index++) {
       if (index === 1) {
-        await enterSource(sources[index].replace("Set U, A, B, C, D, E, F", "Set U, A, B, C, D, E, F, X"));
+        await enterSource(dsl === "penrose"
+          ? sources[index].replace("Set U, A, B, C, D, E, F", "Set U, A, B, C, D, E, F, X")
+          : sources[0]);
         await evaluate("executeSource('submit')");
         assert.equal(await evaluate("document.querySelector('#runSummary').textContent"), 'Submission failed');
         assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), retryHint);
@@ -136,7 +168,7 @@ async function main() {
         assert.equal(await evaluate("document.querySelector('#sourceEditor').value"), '', 'Next task starts blank');
         assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map((_, step) => `task-step ${step <= index ? 'passed' : step === index + 1 ? 'current' : 'locked'}`));
         assert.equal(await evaluate("new URLSearchParams(location.search).get('PROLIFIC_PID')"), participant);
-        assert.equal(await evaluate("new URLSearchParams(location.search).get('STUDY_ID')"), 'sequence-study');
+        assert.equal(await evaluate("new URLSearchParams(location.search).get('STUDY_ID')"), study);
         assert.equal(await evaluate("new URLSearchParams(location.search).get('SESSION_ID')"), 'sequence-session');
         await send('Page.reload', {}, sessionId);
         await waitFor(`document.querySelector('#taskSelect')?.value===${JSON.stringify(tasks[index + 1])} && !document.querySelector('#runButton').disabled`, 'Reload must retain current task');
@@ -146,20 +178,40 @@ async function main() {
         assert.equal(await evaluate("document.querySelector('#testOutput').textContent"), `Your program passed all automated checks. You have finished this task! ${surveyHint}`);
         assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
         assert.equal(await evaluate("document.querySelector('#runButton').disabled"), true);
+        await checkReturn();
+        await evaluate("window.close = () => {}; document.querySelector('#returnToSurveyButton').click()");
+        await checkReturn();
+        assert.match(await evaluate("document.querySelector('#returnToSurveyButton').textContent"), /manually/i);
       }
     }
     await send('Page.reload', {}, sessionId);
-    await waitFor("document.querySelector('#completionDialog')?.open && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Completed set must remain completed after reload');
+    await waitFor("document.querySelector('#completionDialog')?.open && !document.querySelector('#returnToSurveyButton').disabled && document.querySelector('#completionTitle').textContent==='Both tasks completed'", 'Completed set must remain completed after reload');
     assert.ok((await evaluate("document.querySelector('#completionMessage').textContent")).endsWith(surveyHint));
     assert.equal(await evaluate("document.querySelector('#submitButton').disabled"), true);
     assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#taskProgress li')).map(step=>step.className)"), tasks.map(()=> 'task-step passed'));
-    console.log('Sequential browser: failed check stays, URL skipping blocked, Easy and Hard submit/save/advance, identity and reload passed.');
+    await checkReturn();
+    await evaluate("document.querySelector('#returnToSurveyButton').click()");
+    for (let n = 0; n < 20 && (await newPages()).length; n++) await delay(100);
+    assert.deepEqual(await newPages(), [], "Only the task tab should close");
+    assert.equal(await surveyEval("document.querySelector('input').value"), participant);
+    assert.equal(await surveyEval("document.forms[0].requestSubmit(); location.hash"), "");
+    assert.deepEqual(await surveyEval("window.responses"), []);
+    assert.equal(await surveyEval("document.querySelector('#confirm').click(); document.forms[0].requestSubmit(); location.hash"),
+      `#submissions/complete?cc=${mockCodes[study]}`);
+    assert.deepEqual(await surveyEval("window.responses"), [participant]);
+    console.log(`${dsl}: sequential submission, reload, and return to original survey passed.`);
   } finally {
     socket?.close();
     browser.kill();
     await delay(300);
     fs.rmSync(directory, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
   }
+}
+
+async function main() {
+  await runStudy("penrose", ".substance");
+  await runStudy("idyll", ".idyll");
+  await runStudy("vega-lite", ".json");
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

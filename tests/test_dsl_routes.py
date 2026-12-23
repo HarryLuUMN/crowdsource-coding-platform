@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -64,8 +65,14 @@ class DslRouteTests(unittest.TestCase):
         for task in ('knitscript-plain-v1', 'idyll-story-v2', 'penrose-points-v1', 'vega-lite-scatter-v1'):
             status, _ = self.post_json('/api/sessions', {'participant_id': 'old-link', 'task_id': task})
             self.assertEqual(400, status)
+
+    @patch.dict('os.environ', PROLIFIC_COMPLETION_URL='https://app.prolific.com/submissions/complete?cc=STALETEST')
+    def test_public_study_config_does_not_publish_legacy_completion_url(self):
         with urlopen(self.base_url + '/api/study-config') as response:
-            self.assertEqual('vega-lite-bar-v1', json.load(response)['task_id'])
+            config = json.load(response)
+            self.assertEqual('vega-lite-bar-v1', config['task_id'])
+            self.assertIsNone(config['prolific']['completion_url'])
+            self.assertFalse(config['prolific']['configured'])
 
     def test_new_task_requires_matching_dsl_at_session_and_run(self):
         for path in ['/api/sessions', '/api/run']:

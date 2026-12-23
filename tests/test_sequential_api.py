@@ -87,6 +87,7 @@ class SequentialApiTests(unittest.TestCase):
         server._trace_store = TraceStore(server.get_trace_store().root)
         self.assertTrue(self.progress()['completed'], 'Progress must survive a fresh store instance')
 
+    @patch.dict('os.environ', PROLIFIC_COMPLETION_URL='https://app.prolific.com/submissions/complete?cc=STALETEST')
     def test_all_six_tasks_require_passing_submissions_in_order(self):
         for dsl, (directory, extension, easy, hard) in PROGRAMS.items():
             identity = {**self.identity(), 'dsl': dsl, 'participant_id': 'all-solutions-user'}
@@ -111,6 +112,12 @@ class SequentialApiTests(unittest.TestCase):
                     self.assertTrue(accepted['trace_saved'])
                     status, finalized = self.post_json('/api/sessions/end', {'session_id': sid, 'final_source': source})
                     self.assertEqual(status, 200, finalized)
+                    self.assertNotIn('completion_url', accepted)
+                    self.assertNotIn('completion_url', finalized)
+                    status, restored = self.post_json('/api/progress', identity)
+                    self.assertEqual(status, 200)
+                    self.assertNotIn('completion_url', restored)
+                    self.assertEqual(restored['progress'], finalized['progress'])
                     progress = finalized['progress']
                     self.assertEqual(progress['current_task_id'], hard if difficulty == 'easy' else None)
                     self.assertEqual([task['completed'] for task in progress['tasks']], [True, difficulty == 'hard'])

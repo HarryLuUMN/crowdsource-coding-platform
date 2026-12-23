@@ -30,6 +30,7 @@ const storedValues = new Map();
 let rejectEventUploads = false;
 let rejectSessionCreation = false;
 let rejectEndSession = false;
+let endResult = {};
 let reportMissingSession = false;
 let eventConflict = false;
 let uuidCounter = 0;
@@ -52,7 +53,7 @@ const context = {
       return { ok: true, status: 201, json: async () => ({ session: { session_id: `recovered-${uuidCounter}` } }), text: async () => "" };
     }
     if (url === "/api/sessions/end") {
-      return { ok: !rejectEndSession, status: rejectEndSession ? 503 : 200, json: async () => ({}), text: async () => "" };
+      return { ok: !rejectEndSession, status: rejectEndSession ? 503 : 200, json: async () => endResult, text: async () => "" };
     }
     if (url === "/api/events" && eventConflict) {
       return { ok: false, status: 400, text: async () => "Sequence conflict" };
@@ -256,6 +257,9 @@ async function run() {
   assert.equal(await context.__telemetryTest.finishTelemetrySession(), false, "failed finalization must block completion");
   assert.ok(storedValues.has("knitscript-telemetry-outbox:test"), "failed finalization must retain recovery state");
   rejectEndSession = false;
+  assert.equal(await context.__telemetryTest.finishTelemetrySession(), false, "missing progress must block completion");
+  assert.ok(storedValues.has("knitscript-telemetry-outbox:test"), "missing progress must retain recovery state");
+  endResult = { ok: true, progress: { completed: true, current_task_id: null } };
   storedValues.set(sourceKey, "accepted solution");
   assert.equal(await context.__telemetryTest.finishTelemetrySession(), true, "finalization must retry successfully");
   assert.equal(storedValues.has("knitscript-telemetry-outbox:test"), false, "successful finalization must clear recovery state");

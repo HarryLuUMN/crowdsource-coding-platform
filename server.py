@@ -381,7 +381,7 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "compiler": "knit-script", "version": "0.5.0"})
             return
         if path == "/api/study-config":
-            self._send_json(HTTPStatus.OK, {"ok": True, **build_study_config()})
+            self._send_json(HTTPStatus.OK, {"ok": True, **build_study_config(completion_url="")})
             return
         if path == "/admin" or path == "/admin/":
             self.path = "/admin.html"
@@ -594,10 +594,7 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
 
             if path == "/api/progress":
                 progress = task_progress(get_trace_store(), request.get("participant_id"), request.get("dsl"), request.get("recruitment"))
-                response = {"ok": True, "progress": progress}
-                if progress["completed"]:
-                    response["completion_url"] = build_study_config()["prolific"]["completion_url"]
-                self._send_json(HTTPStatus.OK, response)
+                self._send_json(HTTPStatus.OK, {"ok": True, "progress": progress})
                 return
 
             if path == "/api/sessions":
@@ -666,8 +663,6 @@ class KnitScriptHandler(SimpleHTTPRequestHandler):
                 if manifest["task_id"] in TASK_DSL:
                     progress = task_progress(get_trace_store(), manifest["participant_id"], TASK_DSL[manifest["task_id"]], manifest.get("recruitment"))
                     response["progress"] = progress
-                    if progress["completed"]:
-                        response["completion_url"] = build_study_config()["prolific"]["completion_url"]
                 self._send_json(HTTPStatus.OK, response)
                 return
 

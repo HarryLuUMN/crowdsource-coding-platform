@@ -107,13 +107,9 @@ Railway supplies the public `PORT` automatically. The container binds to `0.0.0.
 
 ## Launch through Prolific
 
-The app accepts Prolific's `PROLIFIC_PID`, `STUDY_ID`, and `SESSION_ID` URL parameters and saves them with the trace. When a participant follows a static link from an external survey, the editor requires their Prolific ID before it starts the trace or enables the study controls. Set the study-specific Railway variable below so a passing submission can return the participant to Prolific:
+Launch Qualtrics from Prolific. Keep the original questionnaire open while its **here** link opens the assigned DSL in a new tab. Pass `PROLIFIC_PID`, `STUDY_ID` and `SESSION_ID` through both hops to scope progress and traces. After both tasks participants return to the original questionnaire. Qualtrics redirects to the matching Prolific study only after survey submission.
 
-```text
-PROLIFIC_COMPLETION_URL=https://app.prolific.com/submissions/complete?cc=YOUR_CODE
-```
-
-See [PROLIFIC_SETUP.md](PROLIFIC_SETUP.md) for the external study URL, completion-path setup, task definition, and pilot checklist.
+See [PROLIFIC_SETUP.md](PROLIFIC_SETUP.md) for linking, per-study redirects, offline checks and the pilot checklist.
 
 ## Current safety boundary
 
@@ -159,7 +155,7 @@ Verify path assignment, task navigation, independent drafts, participant query p
 
 ## Checked submission and sequential completion
 
-Every DSL enforces Easy → Hard. Passing Submit and finalizing the trace unlocks the next task. The server recovers progress from accepted submissions, linked executions and matching final sources within the participant, study and Prolific session. The completion dialog offers the configured Prolific link after Hard.
+Every DSL enforces Easy → Hard. Passing Submit and finalizing the trace unlocks the next task. The server recovers progress from accepted submissions, linked executions and matching final sources within the participant, study and Prolific session. After Hard the dialog offers to close the coding tab and explains how to resume the original Qualtrics response.
 
 Vega-Lite checks the supplied dataset, rendered marks, titles and linked view interactions. Penrose checks declared relationships, labels, geometry and indexed source. Idyll checks reactive outputs using bounded interpretation of the compiled article. Both Run and Submit pass the original source to the registered checker.
 
